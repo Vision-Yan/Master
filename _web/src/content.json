@@ -1,0 +1,361 @@
+{
+  "version": 1,
+  "revision": 7,
+  "updatedAt": "2026-12-14T16:15:54.251Z",
+  "content": {
+    "siteConfig": {
+      "brand": "MAGNETO",
+      "name": "Aria Voss",
+      "role": "Creative Developer",
+      "location": "Guangdong, Dongguan",
+      "email": "hello@magneto.studio",
+      "year": 2026
+    },
+    "pageContent": {
+      "hero": {
+        "availability": "Available for select projects — 2026",
+        "titleLines": [
+          "I craft",
+          "immersive",
+          "worlds"
+        ],
+        "description": "Aria Voss is an independent creative developer blending art direction, code & real-time graphics into memorable digital experiences for forward-thinking brands.",
+        "meta": [
+          "Creative Developer",
+          "WebGL · Motion"
+        ]
+      },
+      "about": {
+        "index": "(01) — About",
+        "titleLines": [
+          "Where design",
+          "meets real-time."
+        ],
+        "lead": "I partner with studios and brands to design and engineer the web's most expressive moments — interfaces that feel alive, sculpted from light, motion and code.",
+        "body": "From generative systems to fully-fledged 3D product worlds, every project is treated as a piece of craft: obsessively detailed, performant and built to leave a lasting impression.",
+        "stats": [
+          {
+            "value": "8+",
+            "label": "Years crafting"
+          },
+          {
+            "value": "160+",
+            "label": "Shipped projects"
+          },
+          {
+            "value": "12",
+            "label": "Awards & honors"
+          }
+        ]
+      },
+      "work": {
+        "index": "(02) — Selected work",
+        "title": "Recent projects"
+      },
+      "portfolioSection": {
+        "index": "(02.5) — Personal portfolio",
+        "titleLines": [
+          "Things I build",
+          "for myself."
+        ],
+        "lead": "Side projects, experiments and open-source tools — the playground where new ideas are tested before they reach client work."
+      },
+      "contact": {
+        "index": "(03) — Contact",
+        "pre": "Have an idea worth building?",
+        "titleLines": [
+          "Let's create",
+          "together"
+        ]
+      },
+      "footer": {
+        "builtWith": "Built with WebGL",
+        "timeZone": "Europe/Berlin"
+      }
+    },
+    "navLinks": [
+      {
+        "id": "nav-1",
+        "label": "Home",
+        "href": "#home",
+        "index": "01"
+      },
+      {
+        "id": "nav-2",
+        "label": "About",
+        "href": "#about",
+        "index": "02"
+      },
+      {
+        "id": "nav-3",
+        "label": "Work",
+        "href": "#work",
+        "index": "03"
+      },
+      {
+        "id": "nav-4",
+        "label": "Contact",
+        "href": "#contact",
+        "index": "04"
+      }
+    ],
+    "socials": [
+      {
+        "id": "social-1",
+        "label": "Instagram",
+        "href": "https://instagram.com/"
+      },
+      {
+        "id": "social-2",
+        "label": "Twitter / X",
+        "href": "https://x.com/"
+      },
+      {
+        "id": "social-3",
+        "label": "GitHub",
+        "href": "https://github.com/"
+      },
+      {
+        "id": "social-4",
+        "label": "LinkedIn",
+        "href": "https://linkedin.com/"
+      }
+    ],
+    "projects": [
+      {
+        "id": "aurora-engine-1",
+        "idx": "01",
+        "title": "Aurora Engine",
+        "cat": "WebGL · Brand",
+        "year": "2025",
+        "gradient": "linear-gradient(135deg,#6d5bff,#27e0ff)",
+        "desc": "A real-time GPU particle engine powering an immersive brand launch — 200k animated points running at 60fps."
+      },
+      {
+        "id": "nebula-commerce-2",
+        "idx": "02",
+        "title": "Nebula Commerce",
+        "cat": "E-commerce · 3D",
+        "year": "2025",
+        "gradient": "linear-gradient(135deg,#ff5ea8,#ffb86c)",
+        "desc": "A 3D product configurator for a fashion house, blending WebGL materials with a frictionless checkout flow."
+      },
+      {
+        "id": "solas-identity-3",
+        "idx": "03",
+        "title": "Solas Identity",
+        "cat": "Brand · Motion",
+        "year": "2024",
+        "gradient": "linear-gradient(135deg,#27e0ff,#7c8bff)",
+        "desc": "Full motion identity system: generative logo, kinetic type and a living color language across touchpoints."
+      },
+      {
+        "id": "form-flux-4",
+        "idx": "04",
+        "title": "Form & Flux",
+        "cat": "Art Direction",
+        "year": "2024",
+        "gradient": "linear-gradient(135deg,#b388ff,#27e0ff)",
+        "desc": "Award-winning art direction for an experimental gallery — sculpting light, motion and code into one piece."
+      },
+      {
+        "id": "vectorfield-5",
+        "idx": "05",
+        "title": "Vectorfield",
+        "cat": "Generative · Tool",
+        "year": "2023",
+        "gradient": "linear-gradient(135deg,#ffd27f,#ff5ea8)",
+        "desc": "An open-source generative design tool that turns vector fields into print-ready, ever-shifting artwork."
+      }
+    ],
+    "portfolio": [
+      {
+        "id": "lumina-folio-1",
+        "idx": "01",
+        "title": "Lumina Folio",
+        "role": "Personal Site · WebGL",
+        "stack": [
+          "Three.js",
+          "GSAP",
+          "Vite"
+        ],
+        "year": "2026",
+        "gradient": "linear-gradient(135deg,#7c8bff,#27e0ff)",
+        "desc": "My living portfolio — a particle planet, smooth-scroll narrative and a custom shader pipeline, all hand-built.",
+        "live": "https://example.com/lumina",
+        "source": "https://github.com/example/lumina",
+        "images": [
+          "https://picsum.photos/seed/lumina1/1200/675",
+          "https://picsum.photos/seed/lumina2/1200/675",
+          "https://picsum.photos/seed/lumina3/1200/675"
+        ],
+        "overview": "Lumina Folio is my ever-evolving home on the web — a real-time particle planet built from a custom GLSL pipeline, wrapped in a smooth-scroll narrative. Every section is choreographed with GSAP and tuned for 60fps on both desktop and mobile.",
+        "highlights": [
+          "22k GPU particles driven by a single vertex shader",
+          "Lenis-style inertia scroll synced to a WebGL camera rig",
+          "Adaptive quality system that scales with device performance"
+        ],
+        "gallery": [
+          {
+            "type": "image",
+            "src": "https://picsum.photos/seed/lumina-a/1200/750",
+            "alt": "Lumina particle planet hero",
+            "caption": "A real-time particle planet driven by a single GLSL vertex shader with 22k particles."
+          },
+          {
+            "type": "video",
+            "src": "https://player.bilibili.com/player.html?isOutside=true&aid=116568147102441&bvid=BV1r8526uEuS&cid=38313330946&p=1&autoplay=0",
+            "alt": "",
+            "caption": "Project walkthrough: real-time particle interactions and transitions."
+          },
+          {
+            "type": "image",
+            "src": "https://picsum.photos/seed/lumina-b/1200/750",
+            "alt": "Lumina smooth-scroll narrative",
+            "caption": "Sections reveal as you scroll, with the camera and narrative rhythm choreographed by GSAP."
+          }
+        ]
+      },
+      {
+        "id": "pulse-synth-2",
+        "idx": "02",
+        "title": "Pulse Synth",
+        "role": "Audio-Visual · Toy",
+        "stack": [
+          "Web Audio",
+          "Canvas",
+          "TS"
+        ],
+        "year": "2025",
+        "gradient": "linear-gradient(135deg,#ff5ea8,#b388ff)",
+        "desc": "A browser synthesizer that paints reactive waveforms — exploring the dialogue between sound and motion.",
+        "live": "https://example.com/pulse",
+        "source": "https://github.com/example/pulse",
+        "images": [
+          "https://picsum.photos/seed/pulse1/1200/675",
+          "https://picsum.photos/seed/pulse2/1200/675",
+          "https://picsum.photos/seed/pulse3/1200/675"
+        ],
+        "overview": "Pulse Synth turns the browser into a playable instrument. The Web Audio graph feeds a Canvas visualiser where every note blooms into reactive geometry — a study in mapping frequency, amplitude and time onto living visuals.",
+        "highlights": [
+          "Real-time FFT analysis drives the visual field",
+          "Polyphonic synth engine with custom ADSR envelopes",
+          "Zero-dependency rendering at a stable 60fps"
+        ],
+        "gallery": [
+          {
+            "type": "image",
+            "src": "https://picsum.photos/seed/pulse-a/1200/750",
+            "alt": "Pulse waveform visualisation",
+            "caption": "Each note blooms into a reactive geometric waveform, mapping frequency and amplitude."
+          }
+        ]
+      },
+      {
+        "id": "drift-maps-3",
+        "idx": "03",
+        "title": "Drift Maps",
+        "role": "Data Viz · Open Source",
+        "stack": [
+          "D3",
+          "MapboxGL",
+          "React"
+        ],
+        "year": "2025",
+        "gradient": "linear-gradient(135deg,#27e0ff,#6df0c8)",
+        "desc": "An open-source library for animated geospatial trails, turning raw GPS logs into cinematic flow maps.",
+        "live": "https://example.com/drift",
+        "source": "https://github.com/example/drift",
+        "images": [
+          "https://picsum.photos/seed/drift1/1200/675",
+          "https://picsum.photos/seed/drift2/1200/675",
+          "https://picsum.photos/seed/drift3/1200/675"
+        ],
+        "overview": "Drift Maps is an open-source toolkit that transforms raw GPS logs into cinematic, animated flow maps. Built on D3 and MapboxGL, it ships ergonomic React bindings and a timeline scrubber for storytelling with movement data.",
+        "highlights": [
+          "Trail interpolation with eased, time-aware playback",
+          "WebGL-accelerated rendering for 100k+ points",
+          "Composable React API with a headless core"
+        ],
+        "gallery": [
+          {
+            "type": "image",
+            "src": "https://picsum.photos/seed/drift-a/1200/750",
+            "alt": "Drift animated trail map",
+            "caption": "Transforms raw GPS logs into a cinematic animated trail map."
+          }
+        ]
+      },
+      {
+        "id": "monogrid-4",
+        "idx": "04",
+        "title": "Monogrid",
+        "role": "Design System · Tooling",
+        "stack": [
+          "Figma API",
+          "Node",
+          "CSS"
+        ],
+        "year": "2024",
+        "gradient": "linear-gradient(135deg,#ffd27f,#ff8a5c)",
+        "desc": "A token-driven layout system that syncs Figma variables to production CSS with zero hand-off friction.",
+        "live": "https://example.com/monogrid",
+        "source": "https://github.com/example/monogrid",
+        "images": [
+          "https://picsum.photos/seed/monogrid1/1200/675",
+          "https://picsum.photos/seed/monogrid2/1200/675",
+          "https://picsum.photos/seed/monogrid3/1200/675"
+        ],
+        "overview": "Monogrid closes the gap between design and code. It reads Figma variables through the API and compiles them into production-ready CSS custom properties, so a token change in design lands in the codebase with zero manual hand-off.",
+        "highlights": [
+          "One-command sync from Figma variables to CSS",
+          "Type-safe token output with autocompletion",
+          "Drift detection that flags design ↔ code mismatches"
+        ],
+        "gallery": [
+          {
+            "type": "image",
+            "src": "https://picsum.photos/seed/mono-a/1200/750",
+            "alt": "Monogrid token sync",
+            "caption": "Syncs Figma variables into production-ready CSS custom properties with one command."
+          }
+        ]
+      },
+      {
+        "id": "echoform-5",
+        "idx": "05",
+        "title": "Echoform",
+        "role": "Generative · Experiment",
+        "stack": [
+          "WebGL",
+          "GLSL",
+          "Tone.js"
+        ],
+        "year": "2024",
+        "gradient": "linear-gradient(135deg,#b388ff,#27e0ff)",
+        "desc": "A generative art series where typography dissolves into fluid fields, rendered live in fragment shaders.",
+        "live": "https://example.com/echoform",
+        "source": "https://github.com/example/echoform",
+        "images": [
+          "https://picsum.photos/seed/echoform1/1200/675",
+          "https://picsum.photos/seed/echoform2/1200/675",
+          "https://picsum.photos/seed/echoform3/1200/675"
+        ],
+        "overview": "Echoform is a generative art series exploring the moment type becomes fluid. Letterforms are sampled into a distance field and dissolved through fragment shaders driven by audio from Tone.js — each render is a unique, unrepeatable frame.",
+        "highlights": [
+          "Signed-distance-field text melted in real time",
+          "Audio-reactive noise fields via Tone.js",
+          "Deterministic seeds for reproducible artworks"
+        ],
+        "gallery": [
+          {
+            "type": "image",
+            "src": "https://picsum.photos/seed/echo-a/1200/750",
+            "alt": "Echoform typographic fluid",
+            "caption": "Typography is sampled into a distance field and dissolved into fluid through a fragment shader."
+          }
+        ]
+      }
+    ]
+  }
+}

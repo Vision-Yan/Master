@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#060912" />
+  <meta name="color-scheme" content="dark" />
+  <title>MAGNETO Control</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23060912'/%3E%3Cpath d='M15 47V17h8l9 15 9-15h8v30h-8V30l-7 11h-4l-7-11v17z' fill='%238b8cff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/admin/admin.css" />
+</head>
+<body>
+  <a class="skip-link" href="#mainContent" data-i18n="Skip to content" hidden>Skip to content</a>
+  <div class="admin-noise" aria-hidden="true"></div>
+
+  <!-- ============================== Login ============================== -->
+  <section class="login-screen" id="loginScreen">
+    <div class="login-screen__orbit" aria-hidden="true">
+      <span class="orbit orbit--one"></span>
+      <span class="orbit orbit--two"></span>
+      <span class="orbit orbit--three"></span>
+      <span class="orbit-core"></span>
+    </div>
+    <div class="login-layout">
+      <div class="login-hero">
+        <p class="eyebrow" data-i18n="MAGNETO · LOCAL CONTROL">MAGNETO · LOCAL CONTROL</p>
+        <h1><span data-i18n="Control the">Control the</span> <em data-i18n="orbit.">orbit.</em></h1>
+        <p class="login-copy" data-i18n="Manage the public site, live room and creative content from one focused workspace.">Manage the public site, live room and creative content from one focused workspace.</p>
+        <div class="login-meta">
+          <span class="login-meta__mark" data-i18n="ORBITAL ATELIER">ORBITAL ATELIER</span>
+          <span data-i18n="Local-first · Private by default">Local-first · Private by default</span>
+        </div>
+      </div>
+      <div class="login-panel">
+        <div class="login-panel__brand">
+          <span class="admin-mark">MAGNETO</span>
+          <span class="admin-mark__sub">CONTROL</span>
+        </div>
+        <p class="eyebrow" data-i18n="LOCAL ADMINISTRATION">LOCAL ADMINISTRATION</p>
+        <h2 data-i18n="Sign in to the control room">Sign in to the control room</h2>
+        <form id="loginForm" class="login-form" novalidate>
+          <label class="field">
+            <span class="field__label" data-i18n="Admin password">Admin password</span>
+            <input id="adminPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your local password" data-i18n-placeholder="Enter your local password" required />
+          </label>
+          <p class="form-error" id="loginError" role="alert"></p>
+          <button class="primary-button login-submit" type="submit">
+            <span data-i18n="Sign in">Sign in</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </button>
+        </form>
+        <p class="login-hint" data-i18n="Local development mode · default credentials are documented in README.md / docs/使用文档.md">Local development mode · default credentials are documented in README.md / docs/使用文档.md</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== Dashboard ============================== -->
+  <div class="dashboard" id="dashboard" hidden>
+    <header class="topbar">
+      <div class="topbar__left">
+        <button class="icon-button topbar__collapse" id="sidebarToggle" type="button" aria-controls="sidebar" aria-expanded="true" title="Collapse sidebar" data-i18n-title="Collapse sidebar" aria-label="Collapse sidebar" data-i18n-aria-label="Collapse sidebar">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+        </button>
+        <button class="icon-button topbar__menu" id="menuToggle" type="button" aria-controls="sidebar" aria-expanded="false" title="Open navigation" data-i18n-title="Open navigation" aria-label="Open navigation" data-i18n-aria-label="Open navigation">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="16" y2="17"/></svg>
+        </button>
+        <a class="topbar__brand" href="/" target="_blank" rel="noopener">
+          <span class="topbar__brand-name">MAGNETO</span>
+          <span class="topbar__brand-sub">CONTROL</span>
+        </a>
+        <span class="topbar__divider" aria-hidden="true"></span>
+        <div class="topbar__context">
+          <span class="topbar__atelier" data-i18n="Orbital Atelier">Orbital Atelier</span>
+          <span class="topbar__view" id="topbarView" data-i18n="Overview">Overview</span>
+        </div>
+      </div>
+      <div class="topbar__actions">
+        <button class="command-trigger" id="commandTrigger" type="button" aria-label="Open command palette" data-i18n-aria-label="Open command palette">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16" y1="16" x2="21" y2="21"/></svg>
+          <span data-i18n="Commands">Commands</span>
+          <kbd data-shortcut="command">Ctrl K</kbd>
+        </button>
+        <span class="status-pill" id="serverPill" data-state="connecting"><i></i><span data-i18n="Connecting">Connecting</span></span>
+        <a class="topbar__link" href="/" target="_blank" rel="noopener">
+          <span data-i18n="Open public site">Open public site</span>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="8 7 17 7 17 16"/></svg>
+        </a>
+        <button class="pill-button" id="langToggle" type="button" aria-label="Switch language" data-i18n-aria-label="Switch language">English</button>
+        <button class="icon-button" id="logoutButton" type="button" title="Sign out" data-i18n-title="Sign out" aria-label="Sign out" data-i18n-aria-label="Sign out">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4"/><polyline points="15 8 19 12 15 16"/><line x1="19" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="dashboard-shell">
+      <aside class="sidebar" id="sidebar" aria-label="Workspace navigation" data-i18n-aria-label="Workspace navigation">
+        <div class="sidebar__head">
+          <div class="sidebar__kicker">
+            <span class="sidebar__signal" aria-hidden="true"></span>
+            <span data-i18n="Workspace">Workspace</span>
+          </div>
+          <span class="sidebar__edition">v1.0</span>
+        </div>
+        <nav class="sidebar__nav">
+          <div class="nav-group">
+            <p class="nav-group__label" data-i18n="Operate">Operate</p>
+            <button class="nav-item" type="button" data-view="overview">
+              <span class="nav-item__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+              <span class="nav-item__label" data-i18n="Overview">Overview</span>
+            </button>
+            <button class="nav-item" type="button" data-view="live">
+              <span class="nav-item__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H6l-3 2V12a8 8 0 1 1 18 0Z"/><line x1="8" y1="12" x2="8.01" y2="12"/><line x1="12" y1="12" x2="12.01" y2="12"/><line x1="16" y1="12" x2="16.01" y2="12"/></svg></span>
+              <span class="nav-item__label" data-i18n="Live room">Live room</span>
+            </button>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group__label" data-i18n="Content">Content</p>
+            <button class="nav-item" type="button" data-view="page">
+              <span class="nav-item__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="12" y2="17"/></svg></span>
+              <span class="nav-item__label" data-i18n="Page copy">Page copy</span>
+            </button>
+            <button class="nav-item" type="button" data-view="projects">
+              <span class="nav-item__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18"/><path d="M5 7v13h14V7"/><path d="M9 7V4h6v3"/></svg></span>
+              <span class="nav-item__label" data-i18n="Selected work">Selected work</span>
+            </button>
+            <button class="nav-item" type="button" data-view="portfolio">
+              <span class="nav-item__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="10" r="1.5"/><path d="m21 15-5-5L5 20"/></svg></span>
+              <span class="nav-item__label" data-i18n="Personal portfolio">Personal portfolio</span>
+            </button>
+            <button class="nav-item" type="button" data-view="navigation">
+              <span class="nav-item__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><path d="M8 6h8a2 2 0 0 1 2 2v8"/><path d="M16 18H8a2 2 0 0 1-2-2V8"/></svg></span>
+              <span class="nav-item__label" data-i18n="Navigation">Navigation</span>
+            </button>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group__label" data-i18n="System">System</p>
+            <button class="nav-item" type="button" data-view="system">
+              <span class="nav-item__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></span>
+              <span class="nav-item__label" data-i18n="System & security">System &amp; security</span>
+            </button>
+          </div>
+        </nav>
+        <div class="sidebar__footer">
+          <div class="sidebar__revision">
+            <span data-i18n="Revision">Revision</span>
+            <strong id="revisionLabel">—</strong>
+          </div>
+          <p class="sidebar__note" data-i18n="Orbital Atelier · Local">Orbital Atelier · Local</p>
+        </div>
+      </aside>
+      <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+      <main class="main" id="mainContent" tabindex="-1">
+        <!-- ============================== Overview ============================== -->
+        <section class="view" id="overviewView" data-view-panel="overview">
+          <header class="view-heading">
+            <div class="view-heading__copy">
+              <p class="eyebrow" data-i18n="LIVE OPERATIONS">LIVE OPERATIONS</p>
+              <h2><span data-i18n="Good evening,">Good evening,</span> <em data-i18n="admin.">admin.</em></h2>
+              <p class="view-description" data-i18n="A quiet command layer for the world outside.">A quiet command layer for the world outside.</p>
+            </div>
+            <div class="view-heading__actions">
+              <button class="ghost-button" id="refreshOverview" type="button">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><polyline points="21 3 21 9 15 9"/></svg>
+                <span data-i18n="Refresh data">Refresh data</span>
+              </button>
+            </div>
+          </header>
+
+          <div class="metric-strip" aria-label="Key metrics" data-i18n-aria-label="Key metrics">
+            <article class="metric">
+              <span class="metric__label" data-i18n="Online now">Online now</span>
+              <strong class="metric__value" id="onlineMetric">—</strong>
+              <span class="metric__note" data-i18n="active WebSocket sessions">active WebSocket sessions</span>
+            </article>
+            <article class="metric">
+              <span class="metric__label" data-i18n="Content revision">Content revision</span>
+              <strong class="metric__value" id="revisionMetric">—</strong>
+              <span class="metric__note" data-i18n="last saved version">last saved version</span>
+            </article>
+            <article class="metric">
+              <span class="metric__label" data-i18n="Projects">Projects</span>
+              <strong class="metric__value" id="projectsMetric">—</strong>
+              <span class="metric__note" data-i18n="selected work entries">selected work entries</span>
+            </article>
+            <article class="metric">
+              <span class="metric__label" data-i18n="Portfolio">Portfolio</span>
+              <strong class="metric__value" id="portfolioMetric">—</strong>
+              <span class="metric__note" data-i18n="personal experiments">personal experiments</span>
+            </article>
+          </div>
+
+          <div class="chart-grid">
+            <article class="panel chart-card">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow" data-i18n="SERVER PRESSURE">SERVER PRESSURE</p>
+                  <h3 data-i18n="Server pressure">Server pressure</h3>
+                </div>
+                <span class="live-chip"><i></i><span data-i18n="0.5s sampling">0.5s sampling</span></span>
+              </div>
+              <div class="chart-summary" id="pressureSummary">CPU — · Memory —</div>
+              <div class="chart-frame"><canvas id="pressureChart" aria-label="Server pressure chart" data-i18n-aria-label="Server pressure chart"></canvas></div>
+              <div class="chart-legend">
+                <span><i class="legend-dot legend-dot--cpu"></i><b data-i18n="Process CPU">Process CPU</b></span>
+                <span><i class="legend-dot legend-dot--memory"></i><b data-i18n="System memory">System memory</b></span>
+              </div>
+            </article>
+            <article class="panel chart-card">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow" data-i18n="PRESENCE HISTORY">PRESENCE HISTORY</p>
+                  <h3 data-i18n="Online people over time">Online people over time</h3>
+                </div>
+                <span class="live-chip"><i></i><span data-i18n="last 3 minutes">last 3 minutes</span></span>
+              </div>
+              <div class="chart-summary" id="onlineSummary">Now — · Peak —</div>
+              <div class="chart-frame"><canvas id="onlineChart" aria-label="Online people history chart" data-i18n-aria-label="Online people history chart"></canvas></div>
+              <div class="chart-legend">
+                <span><i class="legend-dot legend-dot--online"></i><b data-i18n="Active visitors">Active visitors</b></span>
+                <span class="chart-note" data-i18n="In-memory only">In-memory only</span>
+              </div>
+            </article>
+          </div>
+
+          <article class="panel audit-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow" data-i18n="AUDIT TRAIL">AUDIT TRAIL</p>
+                <h3 data-i18n="Recent activity">Recent activity</h3>
+              </div>
+              <span class="panel-meta" data-i18n="Latest 20 events">Latest 20 events</span>
+            </div>
+            <div class="audit-list" id="auditList">
+              <p class="empty-state" data-i18n="No activity yet.">No activity yet.</p>
+            </div>
+          </article>
+        </section>
+
+        <!-- ============================== Live room ============================== -->
+        <section class="view" id="liveView" data-view-panel="live">
+          <header class="view-heading">
+            <div class="view-heading__copy">
+              <p class="eyebrow" data-i18n="LIVE ROOM">LIVE ROOM</p>
+              <h2 data-i18n="Live room">Live room</h2>
+              <p class="view-description" data-i18n="Read and moderate the conversation happening on the public site.">Read and moderate the conversation happening on the public site.</p>
+            </div>
+            <div class="view-heading__actions">
+              <button class="ghost-button" id="refreshLive" type="button">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><polyline points="21 3 21 9 15 9"/></svg>
+                <span data-i18n="Refresh data">Refresh data</span>
+              </button>
+              <button class="danger-button" id="clearChatButton" type="button" disabled>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                <span data-i18n="Clear all">Clear all</span>
+              </button>
+            </div>
+          </header>
+
+          <article class="panel chat-panel-admin">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow" data-i18n="CONVERSATION">CONVERSATION</p>
+                <h3 data-i18n="Recent messages">Recent messages</h3>
+              </div>
+              <div class="presence-badge">
+                <span class="presence-pip" aria-hidden="true"></span>
+                <strong id="chatOnline">—</strong>
+                <span data-i18n="online now">online now</span>
+              </div>
+            </div>
+            <div class="chat-limits" id="chatLimits"></div>
+            <div class="chat-list" id="chatList">
+              <p class="empty-state" data-i18n="Loading…">Loading…</p>
+            </div>
+            <p class="chat-poll" data-i18n="Updating every 5 seconds · newest first">Updating every 5 seconds · newest first</p>
+          </article>
+
+          <article class="panel visitors-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow" data-i18n="PRESENCE">PRESENCE</p>
+                <h3 data-i18n="People in the room">People in the room</h3>
+              </div>
+              <span class="live-chip"><i></i><span data-i18n="Live polling">Live polling</span></span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="Visitor">Visitor</th>
+                    <th data-i18n="IP / scope">IP / scope</th>
+                    <th data-i18n="Location">Location</th>
+                    <th data-i18n="Current path">Current path</th>
+                    <th data-i18n="Connected at">Connected at</th>
+                  </tr>
+                </thead>
+                <tbody id="visitorTable">
+                  <tr><td colspan="5" class="empty-cell" data-i18n="Waiting for live sessions…">Waiting for live sessions…</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="privacy-note" data-i18n="Privacy mode: IP addresses are masked and location is limited to local/private/public network scope. No street-level geolocation is collected.">Privacy mode: IP addresses are masked and location is limited to local/private/public network scope. No street-level geolocation is collected.</p>
+          </article>
+        </section>
+
+        <!-- ============================== Page copy ============================== -->
+        <section class="view" id="pageView" data-view-panel="page">
+          <header class="view-heading">
+            <div class="view-heading__copy">
+              <p class="eyebrow" data-i18n="CONTENT SYSTEM">CONTENT SYSTEM</p>
+              <h2 data-i18n="Page copy">Page copy</h2>
+              <p class="view-description" data-i18n="Edit the narrative without touching the visual system.">Edit the narrative without touching the visual system.</p>
+            </div>
+            <div class="view-heading__actions">
+              <span class="dirty-pill" data-dirty-pill="page" hidden><i></i><span data-i18n="Unsaved changes">Unsaved changes</span></span>
+              <button class="ghost-button" id="previewPageButton" type="button">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                <span data-i18n="Preview draft">Preview draft</span>
+              </button>
+              <button class="primary-button" id="savePageButton" type="submit" form="pageForm" data-i18n="Save page copy">Save page copy</button>
+            </div>
+          </header>
+          <form class="editor-form" id="pageForm" data-dirty-key="page"></form>
+        </section>
+
+        <!-- ============================== Selected work ============================== -->
+        <section class="view" id="projectsView" data-view-panel="projects">
+          <header class="view-heading">
+            <div class="view-heading__copy">
+              <p class="eyebrow" data-i18n="CONTENT SYSTEM">CONTENT SYSTEM</p>
+              <h2 data-i18n="Selected work">Selected work</h2>
+              <p class="view-description" data-i18n="Create, reorder and refine the projects shown in Recent projects.">Create, reorder and refine the projects shown in Recent projects.</p>
+            </div>
+            <div class="view-heading__actions">
+              <span class="dirty-pill" data-dirty-pill="project" hidden><i></i><span data-i18n="Unsaved changes">Unsaved changes</span></span>
+              <button class="primary-button" id="newProjectButton" type="button" data-i18n="+ New project">+ New project</button>
+            </div>
+          </header>
+          <div class="collection-layout">
+            <div class="collection-list-panel">
+              <p class="collection-list-panel__label" data-i18n="Projects">Projects</p>
+              <div class="collection-list" id="projectList"></div>
+            </div>
+            <div class="editor-card" id="projectEditor">
+              <p class="empty-editor" data-i18n="Choose a project to edit or create a new one.">Choose a project to edit or create a new one.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================== Personal portfolio ============================== -->
+        <section class="view" id="portfolioView" data-view-panel="portfolio">
+          <header class="view-heading">
+            <div class="view-heading__copy">
+              <p class="eyebrow" data-i18n="CONTENT SYSTEM">CONTENT SYSTEM</p>
+              <h2 data-i18n="Personal portfolio">Personal portfolio</h2>
+              <p class="view-description" data-i18n="Manage the Things I build for myself section, including gallery media.">Manage the Things I build for myself section, including gallery media.</p>
+            </div>
+            <div class="view-heading__actions">
+              <span class="dirty-pill" data-dirty-pill="portfolio" hidden><i></i><span data-i18n="Unsaved changes">Unsaved changes</span></span>
+              <button class="primary-button" id="newPortfolioButton" type="button" data-i18n="+ New entry">+ New entry</button>
+            </div>
+          </header>
+          <div class="collection-layout">
+            <div class="collection-list-panel">
+              <p class="collection-list-panel__label" data-i18n="Personal portfolio">Personal portfolio</p>
+              <div class="collection-list" id="portfolioListAdmin"></div>
+            </div>
+            <div class="editor-card" id="portfolioEditor">
+              <p class="empty-editor" data-i18n="Choose an entry to edit or create a new one.">Choose an entry to edit or create a new one.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================== Navigation ============================== -->
+        <section class="view" id="navigationView" data-view-panel="navigation">
+          <header class="view-heading">
+            <div class="view-heading__copy">
+              <p class="eyebrow" data-i18n="CONTENT SYSTEM">CONTENT SYSTEM</p>
+              <h2 data-i18n="Navigation & social">Navigation &amp; social</h2>
+              <p class="view-description" data-i18n="Keep the menu and contact links aligned with the public experience.">Keep the menu and contact links aligned with the public experience.</p>
+            </div>
+            <div class="view-heading__actions">
+              <span class="dirty-pill" data-dirty-pill="navigation" hidden><i></i><span data-i18n="Unsaved changes">Unsaved changes</span></span>
+              <button class="primary-button" id="saveNavigationButton" type="submit" form="navigationForm" data-i18n="Save links">Save links</button>
+            </div>
+          </header>
+          <form class="editor-form" id="navigationForm" data-dirty-key="navigation"></form>
+        </section>
+
+        <!-- ============================== System & security ============================== -->
+        <section class="view" id="systemView" data-view-panel="system">
+          <header class="view-heading">
+            <div class="view-heading__copy">
+              <p class="eyebrow" data-i18n="SYSTEM &amp; ACCESS">SYSTEM &amp; ACCESS</p>
+              <h2 data-i18n="System & security">System &amp; security</h2>
+              <p class="view-description" data-i18n="Inspect this local service and manage access.">Inspect this local service and manage access.</p>
+            </div>
+            <div class="view-heading__actions">
+              <button class="ghost-button" id="refreshSystem" type="button">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><polyline points="21 3 21 9 15 9"/></svg>
+                <span data-i18n="Refresh data">Refresh data</span>
+              </button>
+            </div>
+          </header>
+
+          <div class="notice" id="defaultPasswordBanner" hidden>
+            <strong data-i18n="Default password in use">Default password in use</strong>
+            <span data-i18n="You are using the local default password. Change it before sharing this service.">You are using the local default password. Change it before sharing this service.</span>
+          </div>
+
+          <div class="system-grid">
+            <article class="panel info-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow" data-i18n="SYSTEM">SYSTEM</p>
+                  <h3 data-i18n="Service information">Service information</h3>
+                </div>
+              </div>
+              <div class="info-grid">
+                <div class="info-item">
+                  <span class="info-item__label" data-i18n="Mode">Mode</span>
+                  <strong class="info-item__value" id="systemMode">—</strong>
+                </div>
+                <div class="info-item">
+                  <span class="info-item__label" data-i18n="App version">App version</span>
+                  <strong class="info-item__value" id="systemVersion">—</strong>
+                </div>
+                <div class="info-item">
+                  <span class="info-item__label" data-i18n="Platform">Platform</span>
+                  <strong class="info-item__value" id="systemPlatform">—</strong>
+                </div>
+                <div class="info-item">
+                  <span class="info-item__label" data-i18n="Node">Node</span>
+                  <strong class="info-item__value" id="systemNode">—</strong>
+                </div>
+                <div class="info-item">
+                  <span class="info-item__label" data-i18n="Content revision">Content revision</span>
+                  <strong class="info-item__value" id="systemRevision">—</strong>
+                </div>
+                <div class="info-item info-item--wide">
+                  <span class="info-item__label" data-i18n="Data directory">Data directory</span>
+                  <div class="info-row">
+                    <code id="systemDataDir">—</code>
+                    <button class="copy-button" id="copyDataDirButton" type="button">
+                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+                      <span data-i18n="Copy">Copy</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="info-item info-item--wide">
+                  <span class="info-item__label" data-i18n="Content file">Content file</span>
+                  <div class="info-row">
+                    <code id="systemContentFile">—</code>
+                    <button class="copy-button" id="copyContentFileButton" type="button">
+                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+                      <span data-i18n="Copy">Copy</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="panel password-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow" data-i18n="ACCESS CONTROL">ACCESS CONTROL</p>
+                  <h3 data-i18n="Change admin password">Change admin password</h3>
+                </div>
+                <span class="panel-meta" data-i18n="Stored as a salted hash">Stored as a salted hash</span>
+              </div>
+              <form id="passwordForm" class="password-form">
+                <label class="field">
+                  <span class="field__label" data-i18n="Current password">Current password</span>
+                  <input name="currentPassword" type="password" autocomplete="current-password" required />
+                </label>
+                <div class="form-grid">
+                  <label class="field">
+                    <span class="field__label" data-i18n="New password">New password</span>
+                    <input name="newPassword" type="password" autocomplete="new-password" minlength="6" required />
+                    <span class="field__help" data-i18n="At least 6 characters.">At least 6 characters.</span>
+                  </label>
+                  <label class="field">
+                    <span class="field__label" data-i18n="Confirm new password">Confirm new password</span>
+                    <input name="confirmPassword" type="password" autocomplete="new-password" minlength="6" required />
+                  </label>
+                </div>
+                <div class="form-actions">
+                  <button class="primary-button" type="submit" data-i18n="Change password">Change password</button>
+                </div>
+              </form>
+            </article>
+          </div>
+
+          <article class="panel danger-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow" data-i18n="DANGER ZONE">DANGER ZONE</p>
+                <h3 data-i18n="Stop this local service">Stop this local service</h3>
+              </div>
+            </div>
+            <p class="danger-panel__copy" data-i18n="This will stop the local backend and close the site. Any open live rooms will disconnect.">This will stop the local backend and close the site. Any open live rooms will disconnect.</p>
+            <button class="danger-button" id="shutdownButton" type="button" data-i18n="Exit project">Exit project</button>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <!-- Floating save bar -->
+    <div class="save-bar" id="saveBar" hidden role="region" aria-label="Unsaved changes" data-i18n-aria-label="Unsaved changes">
+      <span class="save-bar__dot" aria-hidden="true"></span>
+      <span class="save-bar__text" data-i18n="Unsaved changes">Unsaved changes</span>
+      <div class="save-bar__actions">
+        <button class="ghost-button" id="saveBarDiscard" type="button" data-i18n="Discard">Discard</button>
+        <button class="primary-button" id="saveBarSave" type="button">
+          <span data-i18n="Save changes">Save changes</span>
+          <kbd data-shortcut="save">Ctrl S</kbd>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== Preview modal ============================== -->
+  <div class="modal preview-modal" id="previewModal" hidden>
+    <div class="modal__backdrop" id="previewOverlay"></div>
+    <section class="preview-modal__panel" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+      <header class="preview-modal__head">
+        <div>
+          <p class="eyebrow" data-i18n="DRAFT PREVIEW">DRAFT PREVIEW</p>
+          <h2 id="previewTitle" data-i18n="Public site preview">Public site preview</h2>
+        </div>
+        <div class="preview-modal__tools">
+          <div class="device-switch" role="group" aria-label="Preview width" data-i18n-aria-label="Preview width">
+            <button class="device-button active" type="button" data-preview-device="desktop" aria-pressed="true" data-i18n="Desktop">Desktop</button>
+            <button class="device-button" type="button" data-preview-device="tablet" aria-pressed="false" data-i18n="Tablet">Tablet</button>
+            <button class="device-button" type="button" data-preview-device="mobile" aria-pressed="false" data-i18n="Mobile">Mobile</button>
+          </div>
+          <button class="icon-button" id="previewClose" type="button" title="Close preview" data-i18n-title="Close preview" aria-label="Close preview" data-i18n-aria-label="Close preview">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+          </button>
+        </div>
+      </header>
+      <div class="preview-stage" id="previewStage" data-device="desktop">
+        <div class="preview-frame-wrap">
+          <iframe id="previewFrame" title="Public site preview" data-i18n-title="Public site preview"></iframe>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============================== Shutdown modal ============================== -->
+  <div class="modal" id="shutdownModal" hidden>
+    <div class="modal__backdrop" id="shutdownOverlay"></div>
+    <section class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="shutdownTitle">
+      <p class="eyebrow" data-i18n="PROJECT LIFECYCLE">PROJECT LIFECYCLE</p>
+      <h2 id="shutdownTitle" data-i18n="Stop the project services?">Stop the project services?</h2>
+      <p class="modal__copy" id="shutdownCopy" data-i18n="This will stop the project backend and frontend processes on this computer. Other applications will not be affected.">This will stop the project backend and frontend processes on this computer. Other applications will not be affected.</p>
+      <label class="field">
+        <span class="field__label" data-i18n="Type EXIT MAGNETO to confirm.">Type EXIT MAGNETO to confirm.</span>
+        <input id="shutdownPhrase" type="text" autocomplete="off" placeholder="EXIT MAGNETO" />
+      </label>
+      <div class="modal__actions">
+        <button class="ghost-button" id="cancelShutdown" type="button" data-i18n="Cancel">Cancel</button>
+        <button class="danger-button" id="confirmShutdown" type="button" disabled data-i18n="Stop project">Stop project</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============================== Confirm modal ============================== -->
+  <div class="modal" id="confirmModal" hidden>
+    <div class="modal__backdrop" id="confirmOverlay"></div>
+    <section class="modal__panel modal__panel--confirm" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+      <h2 id="confirmTitle">Confirm</h2>
+      <p class="modal__copy" id="confirmMessage"></p>
+      <div class="modal__actions">
+        <button class="ghost-button" id="confirmCancel" type="button">Cancel</button>
+        <button class="danger-button" id="confirmAction" type="button">Confirm</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============================== Command palette ============================== -->
+  <div class="command-modal" id="commandModal" hidden>
+    <div class="command-modal__backdrop" id="commandBackdrop"></div>
+    <section class="command-panel" role="dialog" aria-modal="true" aria-label="Command palette" data-i18n-aria-label="Command palette">
+      <div class="command-input-wrap">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16" y1="16" x2="21" y2="21"/></svg>
+        <input id="commandInput" type="text" autocomplete="off" spellcheck="false" placeholder="Type a command or search…" data-i18n-placeholder="Type a command or search…" aria-label="Search commands" data-i18n-aria-label="Search commands" role="combobox" aria-controls="commandList" aria-expanded="true" aria-autocomplete="list" aria-haspopup="listbox" />
+        <kbd>Esc</kbd>
+      </div>
+      <div class="command-list" id="commandList" role="listbox" aria-label="Commands" data-i18n-aria-label="Commands"></div>
+      <div class="command-foot" data-i18n="↑↓ to navigate · Enter to run · Esc to close">↑↓ to navigate · Enter to run · Esc to close</div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/admin/admin.js"></script>
+</body>
+</html>

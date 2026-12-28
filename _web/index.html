@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#020308" />
+  <title>MAGNETO — Creative Developer & WebGL Artist</title>
+  <meta name="description" content="Aria Voss — independent creative developer crafting immersive, real-time web experiences." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2305060d'/%3E%3Cpath d='M15 47V17h8l9 15 9-15h8v30h-8V30l-7 11h-4l-7-11v17z' fill='%238f8cff'/%3E%3C/svg%3E" />
+  <link rel="preload" href="/fonts/Geist.ttf" as="font" type="font/ttf" crossorigin />
+  <link rel="preload" href="/fonts/InstrumentSerif.ttf" as="font" type="font/ttf" crossorigin />
+</head>
+<body class="is-loading">
+  <a class="skip-link" href="#home">Skip to content</a>
+
+  <!-- ===== 主题切换扫光遮罩 ===== -->
+  <div class="theme-sweep" id="themeSweep" aria-hidden="true">
+    <span class="theme-sweep__line"></span>
+  </div>
+
+  <!-- ===== Preloader ===== -->
+  <div class="loader" id="loader">
+    <div class="loader__brand" id="loaderBrand" aria-label="MAGNETO"></div>
+    <div class="loader__count"><span id="loaderCount">0</span><i>%</i></div>
+    <div class="loader__bar"><i id="loaderBar"></i></div>
+  </div>
+
+  <!-- ===== Custom cursor ===== -->
+  <div class="cursor" id="cursorDot"></div>
+  <div class="cursor-ring" id="cursorRing"><span class="cursor-ring__label" id="cursorLabel"></span></div>
+  <canvas class="cursor-trail" id="cursorTrail"></canvas>
+
+  <!-- ===== WebGL background ===== -->
+  <canvas class="webgl" id="webgl"></canvas>
+  <div class="overlay-vignette"></div>
+  <div class="overlay-grain"></div>
+  <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+  <!-- ===== Background transition ===== -->
+  <div class="bg-stage" id="bgStage">
+    <div class="bg-stage__scene" id="bgScene">
+      <div class="aurora__base"></div>
+      <div class="aurora__blobs">
+        <span class="aurora__blob b1"></span>
+        <span class="aurora__blob b2"></span>
+        <span class="aurora__blob b3"></span>
+        <span class="aurora__blob b4"></span>
+      </div>
+      <div class="aurora__grain"></div>
+      <div class="aurora__vignette"></div>
+    </div>
+    <div class="bg-curtain" id="bgCurtain"></div>
+  </div>
+
+  <!-- ===== Scroll progress ===== -->
+  <div class="scroll-progress" aria-hidden="true"><i id="scrollProgressBar"></i></div>
+
+  <!-- ===== Section rail ===== -->
+  <nav class="rail" id="sectionRail" aria-label="Section progress">
+    <div class="rail__track"><i id="railFill"></i></div>
+    <ol class="rail__list" id="railList"></ol>
+    <div class="rail__count"><b id="railCurrent">01</b><span>/ 04</span></div>
+  </nav>
+
+  <div class="header-shade" id="headerShade" aria-hidden="true"></div>
+
+  <!-- ===== Header / Tools ===== -->
+  <header class="header">
+    <a href="#home" class="logo" data-magnetic id="logo" data-link>MAGNETO<em>®</em></a>
+
+    <div class="nav-tools" id="navTools">
+      <button class="tool tool--desktop" id="desktopControlBtn" data-magnetic hidden title="Open the local control room">
+        <span class="desktop-icon"><i></i><i></i></span>
+        <span>Control</span>
+      </button>
+      <button class="tool tool--presence" id="presenceBtn" data-magnetic aria-label="Live visitors & chat" aria-expanded="false">
+        <span class="presence-dot"></span>
+        <span class="presence-count" id="presenceCount">—</span>
+        <span class="presence-label">online</span>
+      </button>
+      <button class="tool tool--icon" id="themeToggle" data-magnetic aria-label="Toggle theme">
+        <span class="theme-icon"></span>
+      </button>
+      <button class="tool tool--icon" id="fxBtn" data-magnetic aria-label="Particle controls" aria-expanded="false">
+        <span class="fx-icon"><i></i><i></i><i></i></span>
+      </button>
+      <button class="tool tool--menu" id="menuBtn" data-magnetic aria-label="Open menu">
+        <span class="tool__label" id="menuLabel">Menu</span>
+        <span class="tool__dots"><i></i><i></i></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== Live Chat Panel ===== -->
+  <aside class="chat-panel" id="chatPanel" aria-label="Live chat">
+    <div class="chat-panel__head">
+      <div class="chat-panel__title">
+        <span class="presence-dot"></span>
+        Live Room
+      </div>
+      <div class="chat-panel__sub">
+        <span id="chatOnline">—</span> people here now
+        <span class="chat-panel__identity" id="chatIdentity">· connecting</span>
+      </div>
+    </div>
+
+    <div class="chat-panel__messages" id="chatMessages" data-empty="true">
+      <div class="chat-empty" id="chatEmpty">Connecting to the live room…</div>
+    </div>
+
+    <form class="chat-panel__compose" id="chatForm" autocomplete="off">
+      <input class="chat-input" id="chatInput" type="text" maxlength="240"
+             placeholder="Send a message…" aria-label="Message" />
+      <button class="chat-send" id="chatSend" type="submit" aria-label="Send">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </form>
+    <div class="chat-panel__note" id="chatStatus" role="status" aria-live="polite">Connecting to live room…</div>
+  </aside>
+
+  <!-- ===== Particle Control Panel ===== -->
+  <aside class="fx-panel" id="fxPanel" aria-label="Particle controls">
+    <div class="fx-panel__head">
+      <span class="fx-panel__title">Particles</span>
+    </div>
+    <div class="fx-panel__body" id="fxBody"></div>
+  </aside>
+
+  <!-- ===== Fullscreen Menu ===== -->
+  <div class="menu" id="menu" aria-hidden="true">
+    <div class="menu__bg">
+      <div class="menu__bg-core" aria-hidden="true">
+        <span class="menu__orb menu__orb--violet"></span>
+        <span class="menu__orb menu__orb--cyan"></span>
+        <span class="menu__orb menu__orb--rose"></span>
+        <span class="menu__orb menu__orb--lime"></span>
+        <span class="menu__ring menu__ring--outer"></span>
+        <span class="menu__ring menu__ring--inner"></span>
+        <span class="menu__beam menu__beam--one"></span>
+        <span class="menu__beam menu__beam--two"></span>
+      </div>
+    </div>
+    <div class="menu__inner">
+      <nav class="menu__nav" id="menuNav"></nav>
+      <div class="menu__footer">
+        <span class="hero__status menu__status"><span class="dot"></span><span id="heroAvailability">Available for select projects — 2026</span></span>
+        <div class="menu__socials" id="menuSocials"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Smooth-scroll content ===== -->
+  <div class="scroll-content" id="scrollContent">
+
+    <!-- HERO -->
+    <section class="section hero" id="home" data-bg-section>
+      <div class="shell hero__shell">
+        <div class="hero__stage">
+          <span class="hero__ghost" aria-hidden="true">ORBIT</span>
+          <h1 class="hero__title" id="heroTitle"></h1>
+        </div>
+
+        <div class="hero__bottom">
+          <div class="glass-card reveal" style="--delay:.34s">
+            <p id="heroDescription">Aria Voss is an independent creative developer blending art direction, code & real-time graphics into memorable digital experiences for forward-thinking brands.</p>
+          </div>
+
+          <div class="hero__scroll reveal" style="--delay:.66s">
+            <span>Scroll to explore</span>
+            <i></i>
+          </div>
+        </div>
+
+      </div>
+      <aside class="hero__aside reveal" style="--delay:.42s" aria-label="Studio details">
+        <div class="hero__aside-row"><span>Based in</span><strong id="heroLocation">Berlin, DE</strong></div>
+        <div class="hero__aside-row"><span>Discipline</span><strong id="heroRole">Creative Developer</strong></div>
+        <div class="hero__aside-row hero__aside-row--time"><span>Local time</span><strong id="heroTime">--:--</strong></div>
+      </aside>
+    </section>
+
+    <!-- TICKER -->
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker__track">
+        <div class="ticker__group">
+          <span>Real-time graphics</span><i>✦</i><span>Art direction</span><i>✦</i><span>Motion systems</span><i>✦</i><span>Creative development</span><i>✦</i><span>Generative experiences</span><i>✦</i>
+        </div>
+        <div class="ticker__group">
+          <span>Real-time graphics</span><i>✦</i><span>Art direction</span><i>✦</i><span>Motion systems</span><i>✦</i><span>Creative development</span><i>✦</i><span>Generative experiences</span><i>✦</i>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABOUT -->
+    <section class="section about" id="about" data-bg-section>
+      <div class="shell">
+        <div class="section__head">
+          <span class="section__index reveal" id="aboutIndex" style="--delay:.05s">(01) — About</span>
+        </div>
+        <div class="about__grid">
+          <div class="about__main">
+            <h2 class="section__title reveal-text"><span id="aboutTitleText">Where design<br/>meets real-time.</span></h2>
+            <ul class="about__principles reveal" style="--delay:.15s">
+              <li><span>01</span> Art direction</li>
+              <li><span>02</span> Real-time graphics</li>
+              <li><span>03</span> Interaction & motion</li>
+              <li><span>04</span> Creative engineering</li>
+            </ul>
+          </div>
+          <div class="about__side">
+            <p class="about__lead reveal" id="aboutLead" style="--delay:.1s">
+              I partner with studios and brands to design and engineer the web's most expressive moments — interfaces that feel alive, sculpted from light, motion and code.
+            </p>
+            <div class="about__body reveal" style="--delay:.2s">
+              <p id="aboutBody">
+                From generative systems to fully-fledged 3D product worlds, every project is treated as a piece of craft: obsessively detailed, performant and built to leave a lasting impression.
+              </p>
+              <ul class="about__stats" id="aboutStats">
+                <li><strong>8+</strong><span>Years crafting</span></li>
+                <li><strong>60+</strong><span>Shipped projects</span></li>
+                <li><strong>12</strong><span>Awards & honors</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WORK -->
+    <section class="section work" id="work" data-bg-section>
+      <div class="shell">
+        <div class="section__head">
+          <span class="section__index reveal" id="workIndex" style="--delay:.05s">(02) — Selected work</span>
+          <span class="section__count reveal" style="--delay:.1s"><b id="workCount">05</b> projects</span>
+        </div>
+        <div class="work__heading">
+          <h2 class="section__title reveal-text"><span id="workTitle">Recent projects</span></h2>
+          <p class="work__note reveal" style="--delay:.12s">Selected engagements across brand, product and the experimental web. Each one is built to be felt, not just viewed.</p>
+        </div>
+        <div class="work__list" id="workList"></div>
+
+        <!-- Personal Portfolio -->
+        <div class="portfolio">
+          <div class="portfolio__head">
+            <span class="section__index reveal" id="portfolioIndex" style="--delay:.05s">(02.5) — Personal portfolio</span>
+            <h3 class="portfolio__title"><span id="portfolioTitleText">Things I build<br/>for myself.</span></h3>
+            <p class="portfolio__lead reveal" id="portfolioLead" style="--delay:.12s">
+              Side projects, experiments and open-source tools — the playground where new ideas are tested before they reach client work.
+            </p>
+          </div>
+          <div class="portfolio__list" id="portfolioList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section class="section contact" id="contact" data-bg-section>
+      <div class="shell contact__shell">
+        <div class="section__head">
+          <span class="section__index reveal" id="contactIndex" style="--delay:.05s">(03) — Contact</span>
+        </div>
+        <div class="contact__main">
+          <p class="contact__pre reveal" id="contactPre" style="--delay:.1s">Have an idea worth building?</p>
+          <h2 class="contact__title">
+            <a href="#" id="contactMail" data-magnetic data-link data-cursor="Write">
+              <span class="reveal-text"><span id="contactTitleLine1">Let's create</span></span>
+              <span class="reveal-text reveal-text--accent"><span id="contactTitleLine2">together <i>→</i></span></span>
+            </a>
+          </h2>
+          <div class="contact__grid">
+            <button class="contact__email reveal" id="copyEmail" type="button" data-cursor="Copy" style="--delay:.18s">
+              <span class="contact__email-label">Write to</span>
+              <strong id="contactEmail">hello@magneto.studio</strong>
+              <i id="copyEmailHint">Copy address</i>
+            </button>
+            <div class="contact__aside reveal" style="--delay:.24s">
+              <p>Remote-friendly, working worldwide with studios, founders and cultural institutions.</p>
+              <div class="contact__socials" id="contactSocials"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+      <div class="shell footer__shell">
+        <div class="footer__top">
+          <button class="footer__back" id="backToTop" type="button" data-cursor="Top">Back to top <span>↑</span></button>
+        </div>
+        <div class="footer__wordmark" aria-hidden="true"><span id="footerWordmark">MAGNETO</span></div>
+        <div class="footer__row">
+          <span id="footerName">© 2026 Aria Voss</span>
+          <span id="footerLoc">Berlin, DE</span>
+          <span id="localTime">--:--</span>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- ===== Page transition ===== -->
+  <div class="page-transition" id="pageTransition" aria-hidden="true">
+    <div class="page-transition__cols"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="page-transition__caption">
+      <span class="page-transition__idx" id="pageTransitionIdx"></span>
+      <span class="page-transition__label" id="pageTransitionLabel"></span>
+    </div>
+  </div>
+
+  <!-- Work hover preview -->
+  <div class="work-preview" id="workPreview"></div>
+  <div class="folio-preview" id="folioPreview" aria-hidden="true"></div>
+
+  <!-- ===== Selected Work Modal ===== -->
+  <div class="work-modal" id="workModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="workModalTitle">
+    <div class="work-modal__overlay" id="workModalOverlay"></div>
+    <article class="work-modal__panel" role="document">
+      <div class="work-modal__art" id="workModalArt" aria-hidden="true">
+        <span class="work-modal__art-idx" id="workModalArtIdx">01</span>
+        <span class="work-modal__art-mark">MAGNETO</span>
+        <span class="work-modal__art-grain"></span>
+      </div>
+      <div class="work-modal__content">
+        <header class="work-modal__head">
+          <span class="work-modal__year" id="workModalYear">2025</span>
+          <button class="work-modal__close" id="workModalClose" type="button" aria-label="Close project">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </header>
+        <div class="work-modal__body">
+          <p class="work-modal__cat" id="workModalCat">WebGL · Brand</p>
+          <h2 class="work-modal__title" id="workModalTitle">Project</h2>
+          <p class="work-modal__desc" id="workModalDesc"></p>
+        </div>
+        <footer class="work-modal__foot">
+          <a class="work-modal__cta" href="#contact" id="workModalCta" data-link data-cursor="Write">Start a project like this <span>↗</span></a>
+          <div class="work-modal__step">
+            <span id="workModalCount">01 / 05</span>
+            <button id="workModalPrev" type="button" aria-label="Previous project">←</button>
+            <button id="workModalNext" type="button" aria-label="Next project">→</button>
+          </div>
+        </footer>
+      </div>
+    </article>
+  </div>
+
+  <!-- ===== Personal Portfolio Modal ===== -->
+  <div class="folio-modal" id="folioModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="folioModalTitle">
+    <div class="folio-modal__overlay" id="folioModalOverlay"></div>
+    <article class="folio-modal__panel" id="folioModalPanel" role="document">
+      <header class="folio-modal__bar">
+        <div class="folio-modal__ident">
+          <span class="folio-modal__idx" id="folioModalIdx"></span>
+          <span class="folio-modal__count" id="folioModalCount"></span>
+        </div>
+        <div class="folio-modal__actions">
+          <a class="folio-modal__source" id="folioModalSource" href="#" target="_blank" rel="noopener" data-link>Source</a>
+          <a class="folio-modal__visit" id="folioModalVisit" href="#" target="_blank" rel="noopener" data-link>
+            Visit site
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="8 7 17 7 17 16"/></svg>
+          </a>
+          <button class="folio-modal__close" id="folioModalClose" data-link aria-label="Close">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="folio-modal__body" id="folioModalBody" data-lenis-prevent>
+        <div class="folio-modal__layout">
+          <div class="folio-modal__media" id="folioModalHero" data-anim>
+            <div class="folio-modal__media-fallback"><span id="folioModalHeroMark"></span></div>
+            <div class="folio-carousel" id="folioCarousel">
+              <div class="folio-carousel__track" id="folioCarouselTrack"></div>
+              <button class="folio-carousel__nav folio-carousel__nav--prev" id="folioCarouselPrev" data-link aria-label="Previous image">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+              </button>
+              <button class="folio-carousel__nav folio-carousel__nav--next" id="folioCarouselNext" data-link aria-label="Next image">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+              <div class="folio-carousel__dots" id="folioCarouselDots"></div>
+            </div>
+          </div>
+
+          <div class="folio-modal__info">
+            <div class="folio-modal__intro">
+              <p class="folio-modal__role" id="folioModalCat" data-anim></p>
+              <h3 class="folio-modal__title" id="folioModalTitle" data-anim></h3>
+              <p class="folio-modal__overview" id="folioModalOverview" data-anim></p>
+            </div>
+
+            <div class="folio-modal__block" data-anim>
+              <h4 class="folio-modal__h">Stack</h4>
+              <div class="folio-modal__stack" id="folioModalStack"></div>
+            </div>
+
+            <div class="folio-modal__block" data-anim>
+              <h4 class="folio-modal__h">Highlights</h4>
+              <ul class="folio-modal__highlights" id="folioModalHighlights"></ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="folio-modal__gallery" id="folioModalGallery" data-anim>
+          <h4 class="folio-modal__h">Gallery</h4>
+          <div class="folio-gallery" id="folioModalGalleryGrid"></div>
+        </div>
+
+        <footer class="folio-modal__foot" aria-label="Project navigation">
+          <button class="folio-modal__urnav" id="folioModalPrev" type="button">
+            <span class="folio-modal__urnav-k">Previous</span>
+            <span class="folio-modal__urnav-t" id="folioNavPrevTitle"></span>
+          </button>
+          <button class="folio-modal__urnav folio-modal__urnav--next" id="folioModalNext" type="button">
+            <span class="folio-modal__urnav-k">Next</span>
+            <span class="folio-modal__urnav-t" id="folioNavNextTitle"></span>
+          </button>
+        </footer>
+      </div>
+    </article>
+  </div>
+
+  <!-- =====================================================================
+       【作品集画廊内容区】★ 备用模板：后台 Portfolio Gallery 未填写时使用 ★
+       --------------------------------------------------------------------
+       规则：每个项目对应一个 <template data-gallery="序号">（从 0 开始）。
+       图片/视频与描述由后台控制台管理；这里保留原始模板作为离线回退。
+       ====================================================================== -->
+
+  <template data-gallery="0">
+    <figure class="folio-figure">
+      <img src="https://picsum.photos/seed/lumina-a/1200/750" alt="Lumina particle planet hero" loading="lazy" />
+      <figcaption>A real-time particle planet driven by a single GLSL vertex shader with 22k particles.</figcaption>
+    </figure>
+    <figure class="folio-figure folio-figure--video">
+      <div class="folio-video">
+        <iframe src="https://player.bilibili.com/player.html?isOutside=true&aid=116568147102441&bvid=BV1r8526uEuS&cid=38313330946&p=1&autoplay=0" scrolling="no" border="0" frameborder="no" framespacing="0" allowfullscreen="true"></iframe>
+      </div>
+      <figcaption>Project walkthrough: real-time particle interactions and transitions.</figcaption>
+    </figure>
+    <figure class="folio-figure">
+      <img src="https://picsum.photos/seed/lumina-b/1200/750" alt="Lumina smooth-scroll narrative" loading="lazy" />
+      <figcaption>Sections reveal as you scroll, with the camera and narrative rhythm choreographed by GSAP.</figcaption>
+    </figure>
+  </template>
+
+  <template data-gallery="1">
+    <figure class="folio-figure">
+      <img src="https://picsum.photos/seed/pulse-a/1200/750" alt="Pulse waveform visualisation" loading="lazy" />
+      <figcaption>Each note blooms into a reactive geometric waveform, mapping frequency and amplitude.</figcaption>
+    </figure>
+  </template>
+
+  <template data-gallery="2">
+    <figure class="folio-figure">
+      <img src="https://picsum.photos/seed/drift-a/1200/750" alt="Drift animated trail map" loading="lazy" />
+      <figcaption>Transforms raw GPS logs into a cinematic animated trail map.</figcaption>
+    </figure>
+  </template>
+
+  <template data-gallery="3">
+    <figure class="folio-figure">
+      <img src="https://picsum.photos/seed/mono-a/1200/750" alt="Monogrid token sync" loading="lazy" />
+      <figcaption>Syncs Figma variables into production-ready CSS custom properties with one command.</figcaption>
+    </figure>
+  </template>
+
+  <template data-gallery="4">
+    <figure class="folio-figure">
+      <img src="https://picsum.photos/seed/echo-a/1200/750" alt="Echoform typographic fluid" loading="lazy" />
+      <figcaption>Typography is sampled into a distance field and dissolved into fluid through a fragment shader.</figcaption>
+    </figure>
+  </template>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

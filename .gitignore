@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-pages/
+/_web/server/data/
+.env
+.env.*
+*.log
+*.pem
+*.key
+.npm-cache/
+.DS_Store
+Thumbs.db

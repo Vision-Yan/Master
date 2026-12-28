@@ -1,0 +1,4 @@
+exclude:
+  - _web
+  - README.md
+  - ReadMe.txt

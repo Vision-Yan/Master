@@ -1,41 +1,51 @@
-# Vision.｜个人作品集（正式发布仓库）
+# Vision-Web · MAGNETO 作品集
 
-本仓库用于维护个人游戏策划作品集。正式网站由 GitHub Pages 发布。
+[访问网站](https://vision-yan.github.io/Master/) · [查看部署](https://github.com/Vision-Yan/Master/actions) · [提交历史](https://github.com/Vision-Yan/Master/commits/main/)
 
-**在线访问：** [Vision. | Portfolio](https://vision-yan.github.io/Master/)
+GitHub Pages 从 `main` 分支根目录发布静态站。新版保留原项目的 MAGNETO 品牌、Aria Voss 文案、示例项目及外部图片和视频链接。实时聊天、在线人数、草稿预览和管理后台需要在本地启动 Node.js 服务。
 
-## 文件结构
+## 本地运行
 
-| 路径 | 用途 |
-| --- | --- |
-| `index.html` | 网站入口、作品列表与项目详情 |
-| `css/` | 网页样式与布局 |
-| `js/` | 页面切换和交互逻辑 |
-| `pic/` | 封面及各项目图片资源 |
-| `README.md` | 本项目的管理说明 |
-| `ReadMe.txt` | 历史说明文件（保留） |
+使用 Node.js 22.12 或更高版本。在仓库根目录打开 PowerShell，依次运行以下命令。
 
-## 发布配置
+```powershell
+cd _web
+npm ci
+npm run build
+npm start
+```
 
-- 部署方式：GitHub Pages — Deploy from a branch
-- 发布分支：`main`
-- 发布目录：`/ (root)`
-- 入口文件：`index.html`
+用浏览器访问 [本地网站](http://127.0.0.1:8787/)。按 Ctrl+C 停止服务。
 
-在仓库的 **Settings → Pages** 可查看发布配置及网站地址。请勿随意修改发布分支、目录或仓库名称，以免影响网站访问。
+如需使用[本地管理后台](http://127.0.0.1:8787/admin/)，首次启动前可在 PowerShell 7 中运行 `$env:ADMIN_PASSWORD = Read-Host "本地管理密码" -MaskInput`，再执行 `npm start`。未设置密码时禁止登录。通过后台改密后使用本地保存的密码。不要把密码写进仓库。
 
-## 如何更新网站
+## 更新和发布
 
-1. 进入仓库的 **Code** 页面，确认当前分支为 `main`。
-2. 修改网页文字：打开 `index.html`，点击铅笔图标编辑；图片资源放到 `pic/` 对应目录。
-3. 较大的改动先创建测试分支，确认无误后通过 Pull Request 合并到 `main`。
-4. 提交修改时写明具体内容；在 **Actions** 查看部署状态，再打开在线网站检查。
+1. 在后台编辑并保存，或直接修改 `_web/src/content.json`。这个文件包含将公开的作品、文案、联系方式与链接。前端入口是 `_web/index.html`，脚本和样式位于 `_web/src/`。
+2. 在 `_web` 中执行下面的命令。先构建本地版，再生成根目录的静态网站，最后测试本地服务和静态构建。
 
-## 版本管理
+```powershell
+npm run build
+npm run build:pages
+npm test
+cd ..
+git status --short
+git add -- _web index.html assets fonts
+git diff --cached --stat
+```
 
-- `main`：正式发布分支。
-- `master`：历史分支，暂时保留，不作为正式发布来源。
-- [Vision](https://github.com/Vision-Yan/Vision)：历史版本及资源仓库，建议保留，不直接用于更新正式网站。
-- **Commits** 可以查看历史修改和差异；如需恢复，先确认要撤销的提交，不要直接删除文件或分支。
+3. 核对以上清单，确保只有要发布的内容，再提交并推送。
 
-说明：图片路径的大小写和目录名需要与 HTML 中的引用一致。公开仓库不应上传密码、密钥或不宜公开的资料。
+```powershell
+git commit -m "更新作品集"
+git push origin main
+```
+
+4. 等待 Actions 的 Pages 部署完成，打开网站检查。根目录的 `index.html`、`assets/` 和 `fonts/` 由构建生成，直接编辑会在下次构建时被覆盖。
+
+## 文件和历史版本
+
+- `_web/admin/` 和 `_web/server/` 是本地管理界面和 Node.js 服务。运行数据 `_web/server/data/` 不参与提交。
+- `_web/public/` 保存静态资源。新增本地媒体时请确认构建后的路径适用于 `/Master/` 子目录，并更新发布脚本的复制范围。
+- `css/`、`js/`、`pic/` 和 `ReadMe.txt` 保留了旧站资源。可查阅[改版前的完整版本](https://github.com/Vision-Yan/Master/tree/6e0dc70bff62c7b04071bd77ab794dcbc6835b61)。
+- 如需撤销一次发布，确认工作区干净后运行 `git revert <要撤销的提交编号>`，检查结果再运行 `git push origin main`。这样会保留原有历史。
