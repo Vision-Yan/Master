@@ -47,6 +47,7 @@ try {
   assert.match(html, /id="stylePanel"[^>]*hidden/);
   assert.match(html, /id="stylesBack"/);
   assert.match(html, /id="styleList"/);
+  assert.doesNotMatch(html.slice(html.indexOf('id="menu"'), html.indexOf('id="scrollContent"')), /[\u4e00-\u9fff]/);
   for (const id of ['orbit', 'helix', 'index', 'cinema', 'sumi']) {
     for (const prefix of [id, id + '-wide']) {
       assert(assets.some(file => file.startsWith(prefix + '-') && file.endsWith('.jpg')
@@ -58,8 +59,25 @@ try {
       assert.ok(file, id + ext);
     }
   }
-  for (const id of ['cinema', 'sumi']) {
-    assert(assets.some(file => file.startsWith(id + '-') && file.endsWith('.png')), id + ' background');
+  for (const [id, sizes] of Object.entries({
+    cinema: [[5376,2560], [2100,1000]],
+    sumi: [[4096,3200], [1600,1250]]
+  })) {
+    for (const [i, expected] of sizes.entries()) {
+      const prefix = id + '-art-' + (i ? 'small-' : '');
+      const file = assets.find(name => name.startsWith(prefix) && name.endsWith('.webp')
+        && (i || !name.startsWith(prefix + 'small-')));
+      assert.ok(file, prefix);
+      const data = await readFile(join('dist-pages/assets', file));
+      assert.equal(data.toString('ascii', 8, 12), 'WEBP');
+      const dimensions = data.toString('ascii', 12, 16) === 'VP8X'
+        ? [data.readUIntLE(24, 3) + 1, data.readUIntLE(27, 3) + 1]
+        : [data.readUInt16LE(26) & 0x3fff, data.readUInt16LE(28) & 0x3fff];
+      assert.deepEqual(dimensions, expected, file);
+    }
+  }
+  for (const file of ['Anton-Regular.ttf', 'Anton-OFL.txt']) {
+    assert((await readFile(join('dist-pages/fonts',file))).length > 0, file);
   }
   const bundle = await readFile(join('dist-pages/assets', entry), 'utf8');
   assert.doesNotMatch(bundle, /\/api\/site|\/ws\/chat/);

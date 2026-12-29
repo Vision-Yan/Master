@@ -1,14 +1,14 @@
 import './editions.css';
 
 const catalogue = [
-  ['orbit', 'Orbit', 'Particle field', '星轨'],
-  ['helix', 'Helix', 'Woven light', '光丝'],
-  ['index', 'Index', 'Paper sculpture', '折页'],
-  ['cinema', 'Solstice', 'Cinema', '赤日'],
-  ['sumi', 'Sumi', 'Ink wash', '水墨']
+  ['orbit', 'Orbit', 'Particle field'],
+  ['helix', 'Helix', 'Woven light'],
+  ['index', 'Index', 'Paper sculpture'],
+  ['cinema', 'Solstice', 'Motion picture'],
+  ['sumi', 'Sumi', 'Ink on paper']
 ];
 const modules = import.meta.glob('./editions/*.js');
-const themes = {orbit:['#010209','#ece7dd'], helix:['#0b0b0b','#f3f2ed'], index:['#f5f3ec','#102dda'], cinema:['#110607','#f2e8d8'], sumi:['#f8ecdc','#151819']};
+const themes = {orbit:['#010209','#ece7dd'], helix:['#0b0b0b','#f3f2ed'], index:['#f5f3ec','#102dda'], cinema:['#0d0d0e','#f4f0e7'], sumi:['#f6f3ea','#191b1b']};
 const root = document.documentElement;
 const host = document.getElementById('editionArt');
 const list = document.getElementById('styleList');
@@ -36,7 +36,7 @@ export function cancelEdition() {
   list.removeAttribute('aria-busy');
   status.textContent = '';
 }
-export async function initEditions({reduced, startOrbit, changed, close}) {
+export async function initEditions({reduced, startOrbit, changed, close, navigate}) {
   const preview = document.getElementById('stylePreview');
   const showPreview = id => {
     for (const plate of preview.children) plate.classList.toggle('is-active', plate.dataset.style === id);
@@ -44,7 +44,7 @@ export async function initEditions({reduced, startOrbit, changed, close}) {
   list.addEventListener('pointerleave', () => showPreview(current));
   list.addEventListener('focusout', () => showPreview(current));
   document.getElementById('openStyles').addEventListener('click', () => showPreview(current));
-  const buttons = catalogue.map(([id, name, medium, zh], index) => {
+  const buttons = catalogue.map(([id, name, medium], index) => {
     const plate = document.createElement('div');
     plate.dataset.style = id;
     preview.append(plate);
@@ -52,7 +52,7 @@ export async function initEditions({reduced, startOrbit, changed, close}) {
     button.type = 'button';
     button.dataset.style = id;
     button.innerHTML = '<span aria-hidden="true" class="swatch">0' + (index + 1) + '</span><span class="style-name">' + name +
-      '</span><span class="style-medium">' + medium + '</span><span lang="zh-CN">' + zh +
+      '</span><span class="style-medium">' + medium +
       '</span><i aria-hidden="true"></i>';
     button.addEventListener('click', () => select(id, true));
     button.addEventListener('pointerenter', () => showPreview(id));
@@ -68,13 +68,13 @@ export async function initEditions({reduced, startOrbit, changed, close}) {
     try {
       const mod = id === 'orbit' ? null : await modules['./editions/' + id + '.js']();
       if (request !== pending) return;
-      await mod?.preload?.();
+      const artwork = await mod?.preload?.();
       if (request !== pending) return;
       scene?.destroy?.();
       scene = null;
       host.replaceChildren();
       root.dataset.edition = id;
-      if (mod) scene = mod.mount({host, reduced});
+      if (mod) scene = mod.mount({host, reduced, artwork, navigate});
       else startOrbit();
       current = id;
       resizeEdition();

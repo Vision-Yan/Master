@@ -2511,8 +2511,12 @@ function initHoverPreviews() {
         turnX((nx - 0.5) * 6);
         turnY(-(ny - 0.5) * 4);
       };
-      row.addEventListener('pointerenter', () => showRow(row));
+      // The gallery and film layouts already display the artwork in each link.
+      const hasCover = () => row.classList.contains('work-row') &&
+        ['sumi','cinema'].includes(document.documentElement.dataset.edition);
+      row.addEventListener('pointerenter', () => { if (!hasCover()) showRow(row); });
       row.addEventListener('pointermove', event => {
+        if (hasCover()) return;
         cx = event.clientX; cy = event.clientY;
         if (!raf) raf = requestAnimationFrame(applyMove);
       }, { passive: true });
@@ -2650,19 +2654,61 @@ function initInteractions() {
   const openStyles = $('#openStyles'), stylesBack = $('#stylesBack');
   let open = false;
   let menuCloseTimer = 0, coverTimer = 0;
+  let stylesOpen = false;
+  let panelMotion = [];
+  // Both pages occupy the same grid cell during the handover. Cancelled
+  // transitions always resolve to the last requested page, even on rapid Esc.
+  function settlePanels() {
+    for (const animation of panelMotion) {
+      animation.onfinish = null;
+      animation.cancel();
+    }
+    panelMotion = [];
+    menuMain.hidden = stylesOpen;
+    stylePanel.hidden = !stylesOpen;
+    menu.classList.remove('switching');
+  }
   function setStylePanel(show, focus = true) {
-    if (show === !stylePanel.hidden) return;
+    if (stylesOpen === show) return;
+    settlePanels();
+    stylesOpen = show;
     if (!show) cancelEdition();
-    menuMain.hidden = show;
-    stylePanel.hidden = !show;
+    const incoming = show ? stylePanel : menuMain;
+    const outgoing = show ? menuMain : stylePanel;
+    incoming.hidden = incoming.inert = false;
+    outgoing.inert = true;
     openStyles.setAttribute('aria-expanded', String(show));
     menu.scrollTop = 0;
-    if (!focus) return;
-    (show ? stylesBack : openStyles).focus({preventScroll:true});
-    if (!reduce) (show ? stylePanel : menuMain).animate([
-      { opacity: 0, transform: 'translateX(' + (show ? 32 : -32) + 'px)' },
-      { opacity: 1, transform: 'none' }
-    ], {duration:400, easing:'cubic-bezier(.2,.75,.15,1)'});
+    if (focus) (show ? stylesBack : openStyles).focus({preventScroll:true});
+    if (reduce || !focus) { settlePanels(); return; }
+
+    const dir = show ? 1 : -1;
+    menu.classList.add('switching');
+    const animate = (node, frames, duration, delay = 0) => {
+      const anim = node.animate(frames, {duration, delay, fill:'both'});
+      panelMotion.push(anim);
+      return anim;
+    };
+    animate(outgoing, [
+      {opacity:1, transform:'none', easing:'ease-in-out'},
+      {opacity:.85, transform:`translateX(${1.3*dir}%) scale(.981,1.017)`, offset:.34, easing:'ease-in'},
+      {opacity:0, transform:`translateX(${-8*dir}%) scale(1.04,.9)`}
+    ], 355).onfinish = () => { outgoing.hidden = true; };
+    // Stretch along the movement, compress on landing and release in two
+    // diminishing waves. Let each row trail the artwork by a few frames.
+    const spring = (node, delay, distance) => animate(node, [
+      {opacity:0,transform:`translateX(${distance*dir}px) scale(.87,1.08)`,easing:'cubic-bezier(.22,.64,.31,1)'},
+      {opacity:1,transform:`translateX(${-distance*.09*dir}px) scale(1.038,.954)`,offset:.40,easing:'ease-in-out'},
+      {opacity:1,transform:`translateX(${distance*.032*dir}px) scale(.984,1.021)`,offset:.62,easing:'ease-in-out'},
+      {opacity:1,transform:`translateX(${-distance*.009*dir}px) scale(1.005,.995)`,offset:.81,easing:'ease-in-out'},
+      {opacity:1,transform:'none'}
+    ], 940, delay);
+    animate(incoming,[{opacity:0},{opacity:1}],180,225);
+    spring(show ? $('.styles__intro') : menuMain, 215, 86);
+    if (show) {
+      [...$('#styleList').children].forEach((row, i) => spring(row, 250 + i * 52, 108));
+    }
+    panelMotion.at(-1).onfinish = settlePanels;
   }
   openStyles.addEventListener('click', () => setStylePanel(true));
   stylesBack.addEventListener('click', () => setStylePanel(false));
@@ -2696,6 +2742,7 @@ function initInteractions() {
   const closeMenu = (afterClose) => {
     if (!open) { afterClose?.(); return; }
     open = false;
+    settlePanels();
     cancelEdition();
     clearTimeout(coverTimer);
     document.documentElement.classList.remove('menu-covered');
@@ -2721,11 +2768,11 @@ function initInteractions() {
   menuBtn.addEventListener('click', () => toggleMenu());
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && open) {
-      if (stylePanel.hidden) closeMenu();
+      if (!stylesOpen) closeMenu();
       else setStylePanel(false);
     }
     if (event.key !== 'Tab' || !open) return;
-    const last = [...menu.querySelectorAll('a,button')].filter(el => !el.closest('[hidden]')).at(-1);
+    const last = [...menu.querySelectorAll('a,button')].filter(el => !el.closest('[hidden],[inert]')).at(-1);
     if (event.shiftKey && document.activeElement === menuBtn) {
       event.preventDefault(); last?.focus();
     } else if (!event.shiftKey && document.activeElement === last) {
@@ -3020,6 +3067,7 @@ function initHeroTitleFx() {
   document.body.classList.toggle('light', lightMode);
   await initEditions({
     reduced: reduce,
+    navigate: target => navigateTo(target, navMeta(target)),
     startOrbit() {
       if (renderer) {
         resizeOrbit(innerWidth, innerHeight);

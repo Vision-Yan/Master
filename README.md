@@ -6,17 +6,19 @@ GitHub Pages 从 `main` 分支根目录发布静态站。新版保留原项目�
 
 ## 网页风格
 
-从 **Menu → Styles（网页风格）** 进入选择页。电脑上可悬停或用 Tab 预览，手机和平板竖屏可直接点选缩略图。选择后会回到首页并在当前浏览器中记住偏好。点击「返回」或按 Esc 回到主菜单，再按 Esc 关闭。
+从 **Menu → Styles** 进入选择页。电脑上可悬停或用 Tab 预览，手机和平板竖屏可直接点选缩略图。选择后会回到首页并在当前浏览器中记住偏好。点击 Back to menu 或按 Esc 回到主菜单，再按 Esc 关闭。
 
 | 风格 | 背景与排版 |
 | --- | --- |
 | [Orbit · 星轨](https://vision-yan.github.io/Master/?style=orbit) | 粒子行星与渐变大字，首次访问默认使用 |
 | [Helix · 光丝](https://vision-yan.github.io/Master/?style=helix) | 铜色光丝与深色展厅 |
 | [Index · 折页](https://vision-yan.github.io/Master/?style=index) | 钴蓝纸雕与网格排版 |
-| [Solstice · 赤日](https://vision-yan.github.io/Master/?style=cinema) | 逆光山海、漂浮余烬与电影式构图 |
-| [Sumi · 水墨](https://vision-yan.github.io/Master/?style=sumi) | 宣纸山水、飞鸟与印章 |
+| [Solstice · 赤日](https://vision-yan.github.io/Master/?style=cinema) | 日食宽银幕、电影海报和片单。底部可暂停或拖动 24 秒的场景动画 |
+| [Sumi · 水墨](https://vision-yan.github.io/Master/?style=sumi) | 山水画册和错落图录。点画作或 Expand 打开放大视图 |
 
 带 `?style=` 的链接可直接预览指定风格。五种风格共享内容和明暗设置。预览图在打开选择页后加载，各风格的渲染模块和大图按需加载。触屏使用原生惯性滚动，离屏及被菜单遮挡的场景暂停绘制。
+
+两幅作品均由程序独立绘制，桌面与小屏图放在 `_web/src/editions/`，浏览器根据显示尺寸与像素密度选择 WebP 版本。Solstice 的两档尺寸为 5376 × 2560 和 2100 × 1000，Sumi 为 4096 × 3200 和 1600 × 1250。原始绘制程序在 `_web/artwork/`，日常构建直接使用成图。Solstice 使用本地 [Anton 字体](https://github.com/google/fonts/tree/main/ofl/anton)，许可随字体放在 `fonts/Anton-OFL.txt`。
 
 ## 本地运行
 

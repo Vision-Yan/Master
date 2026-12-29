@@ -89,7 +89,8 @@ html[data-edition="orbit"] .hero__stage{gap:clamp(24px,4svh,60px);padding:0}
 #authorRole{color:color-mix(in srgb,var(--fg) 75%,transparent)}
 .signature__mark{width:7px;height:7px;border-radius:50%;background:#a996ff;box-shadow:0 0 14px #9181fb}
 .light .signature__mark{background:#d44a1c;box-shadow:0 0 10px #d44a1c80}
-html[data-edition="orbit"] .hero__title{font-size:clamp(72px,min(10.75vw,16.1svh),215px);letter-spacing:-.072em;line-height:.91}
+html[data-edition="orbit"] .hero__shell{max-width:none}
+html[data-edition="orbit"] .hero__title{font-size:clamp(72px,min(10.75vw,16.3svh),410px);letter-spacing:-.072em;line-height:.91}
 html[data-edition="orbit"] .hero__title .line{padding-left:0;font-weight:510;word-spacing:.065em}
 html[data-edition="orbit"] .hero__title .line:last-child{padding-left:.34em;font-size:1.28em;line-height:.91}
 html[data-edition="orbit"] .hero__title em{letter-spacing:-.048em}
@@ -104,6 +105,45 @@ html[data-edition="orbit"] .hero__aside-row span{letter-spacing:.1em;color:var(-
 html[data-edition="orbit"] .hero__scroll{position:absolute;left:50%;bottom:-4px;translate:-50% 0;color:var(--muted);font-size:10px;letter-spacing:.1em}
 html[data-edition="orbit"] .hero__scroll i{height:35px}
 html[data-edition="orbit"] .hero__scroll:hover{color:var(--fg)}
+/* Use live, filled type. Fine translucent stroke edges disappeared at desktop scaling. */
+html[data-edition="orbit"] .footer{padding-inline:var(--pad)}
+html[data-edition="orbit"] .footer__shell{max-width:none;transform:none;will-change:auto}
+html[data-edition="orbit"] .footer__wordmark{container-type:inline-size;overflow:visible}
+html[data-edition="orbit"] #footerWordmark{
+  font-size:18.3vw;font-size:20.45cqi;line-height:.86;font-weight:675;letter-spacing:-.043em;
+  color:var(--fg);-webkit-text-stroke:0}
+@supports (background-clip:text){
+  html[data-edition="orbit"] #footerWordmark{
+    background:linear-gradient(112deg,#faf9ff 6%,#c9c8ff 37%,#e1f8ff 69%,#ffd8ec 97%) text;
+    color:transparent}
+  html[data-edition="orbit"] .light #footerWordmark{
+    background-image:linear-gradient(106deg,#16162b,#382e61,#114367,#421a36)}
+}
+@media(forced-colors:active){
+  html[data-edition="orbit"] #footerWordmark{background:none;color:CanvasText}
+}
+@media(min-width:1760px){
+  html[data-edition="orbit"]{--pad:4.6vw}
+  html[data-edition="orbit"] .hero{padding-block:10svh 6svh}
+  html[data-edition="orbit"] .hero__aside{bottom:6svh;min-width:14vw;gap:.5vw}
+  html[data-edition="orbit"] .hero__aside-row strong{font-size:clamp(14px,.73vw,26px)}
+  html[data-edition="orbit"] :is(.signature,.hero__aside-row span,.hero__scroll,.footer__back,.footer__row){
+    font-size:clamp(12px,.62vw,22px)}
+  html[data-edition="orbit"] .hero .glass-card{max-width:25vw}
+  html[data-edition="orbit"] .hero .glass-card p{font-size:clamp(19px,.95vw,34px)}
+  html[data-edition="orbit"] .hero__stage{gap:3.3svh}
+  html[data-edition="orbit"] .section:not(.hero){padding-inline:var(--pad)}
+  html[data-edition="orbit"] .section:not(.hero)>.shell{max-width:86vw}
+  html[data-edition="orbit"] .contact{min-height:0}
+  html[data-edition="orbit"] .contact__title a{font-size:10vw}
+  html[data-edition="orbit"] .contact__aside p{max-width:25vw;font-size:.95vw}
+  html[data-edition="orbit"] .contact__email strong{font-size:2.2vw}
+  html[data-edition="orbit"] :is(.section__index,.work-row__cat,.work-row__year,.contact__socials a,.contact__email-label,.contact__email i){font-size:max(12px,.62vw)}
+  html[data-edition="orbit"] .section__title{font-size:6.3vw}
+  html[data-edition="orbit"] :is(.work-row__title,.folio-row__title){font-size:3.3vw}
+  html[data-edition="orbit"] .about__lead{font-size:2.18vw}
+  html[data-edition="orbit"] :is(.about__body p,.work__note,.portfolio__lead){font-size:.98vw;max-width:43ch}
+}
 @media(max-aspect-ratio:1/1){
   html[data-edition="orbit"] .hero{padding-top:max(110px,13svh);padding-bottom:max(28px,5svh)}
   html[data-edition="orbit"] .hero__stage{justify-content:flex-start;gap:2.4svh}
