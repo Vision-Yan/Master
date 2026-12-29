@@ -223,6 +223,7 @@ async function injectContent() {
   setContentText('#authorName', siteConfig.name);
   setContentText('#authorRole', siteConfig.role);
   renderHeroTitle($('#heroTitle'), copy.hero.titleLines);
+  splitTitleChars($('#heroTitle'), 'hchar', copy.hero.titleLines);
   setContentText('#heroDescription', copy.hero.description);
   setContentText('#heroMeta1', copy.hero.meta?.[0]);
   setContentText('#heroMeta2', copy.hero.meta?.[1]);
@@ -230,6 +231,7 @@ async function injectContent() {
   setContentText('#heroRole', siteConfig.role);
   setContentText('#aboutIndex', copy.about.index);
   renderInlineLines($('#aboutTitleText'), copy.about.titleLines);
+  splitTitleChars($('#aboutTitleText').closest('h2'), 'char', copy.about.titleLines);
   setContentText('#aboutLead', copy.about.lead);
   setContentText('#aboutBody', copy.about.body);
   renderStats(copy.about.stats);
@@ -316,6 +318,7 @@ async function injectContent() {
   }
 
   buildSectionRail(navLinks);
+  return { name: siteConfig.name, hero: copy.hero };
 }
 
 /* =================================================================
@@ -2649,7 +2652,7 @@ function initInteractions() {
   }
 
   // 菜单开关：保持菜单层到收场动画结束，避免点击后直接闪退。
-  const menu = $('#menu'), menuBtn = $('#menuBtn'), menuLabel = $('#menuLabel');
+  const menu = $('#menu'), menuBtn = $('#menuBtn');
   const menuMain = $('#menuMain'), stylePanel = $('#stylePanel');
   const openStyles = $('#openStyles'), stylesBack = $('#stylesBack');
   let open = false;
@@ -2737,7 +2740,6 @@ function initInteractions() {
     menuBtn.focus({ preventScroll: true });
     menuBtn.setAttribute('aria-expanded', 'true');
     menuBtn.setAttribute('aria-label', 'Close menu');
-    menuLabel.textContent = 'Close';
   };
   const closeMenu = (afterClose) => {
     if (!open) { afterClose?.(); return; }
@@ -2753,7 +2755,6 @@ function initInteractions() {
     menu.classList.add('is-closing');
     menuBtn.setAttribute('aria-expanded', 'false');
     menuBtn.setAttribute('aria-label', 'Open menu');
-    menuLabel.textContent = 'Menu';
     clearTimeout(menuCloseTimer);
     menuCloseTimer = window.setTimeout(() => {
       menu.classList.remove('open', 'is-closing');
@@ -2948,25 +2949,25 @@ function resizeOrbit(w, h) {
   composer.setSize(w, h);
 }
 
-// 把标题文字拆成单字 <span class="char">，用于逐字 hover 变色（保留 <br>）
-function splitTitleChars() {
-  document.querySelectorAll('.about .section__title.reveal-text > span').forEach(host => {
+// Split both headings immediately while the original text and emphasis are intact.
+function splitTitleChars(host, className, lines) {
+  host.setAttribute('aria-label', lines.join(' '));
+  const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  let index = 0;
+  for (const node of nodes) {
     const frag = document.createDocumentFragment();
-    host.childNodes.forEach(node => {
-      if (node.nodeType === Node.TEXT_NODE) {
-        for (const ch of node.textContent) {
-          if (ch === ' ') { frag.appendChild(document.createTextNode(' ')); continue; }
-          const s = document.createElement('span');
-          s.className = 'char';
-          s.textContent = ch;
-          frag.appendChild(s);
-        }
-      } else {
-        frag.appendChild(node.cloneNode(true)); // 保留 <br/> 等元素
-      }
-    });
-    host.replaceChildren(frag);
-  });
+    for (const ch of node.data) {
+      if (/\s/.test(ch)) { frag.append(ch); continue; }
+      const span = document.createElement('span');
+      span.className = className;
+      if (className === 'hchar') span.style.setProperty('--ci', index++);
+      span.textContent = ch;
+      frag.append(span);
+    }
+    node.replaceWith(frag);
+  }
 }
 
 // Things I build 标题按词拆分：每个词在遮罩内升起（滚动进入时触发）
@@ -2997,63 +2998,50 @@ function splitPortfolioTitle() {
   [...host.childNodes].forEach(walk);
 }
 
-// Hero 标题逐字拆分：驱动渐变流光与鼠标磁吸交互
-function splitHeroTitleChars() {
-  const host = $('#heroTitle');
-  if (!host) return;
-  let ci = 0;
-  const walk = node => {
-    if (node.nodeType === Node.TEXT_NODE) {
-      const frag = document.createDocumentFragment();
-      for (const ch of node.textContent) {
-        if (/\s/.test(ch)) { frag.appendChild(document.createTextNode(ch)); continue; }
-        const span = document.createElement('span');
-        span.className = 'hchar';
-        span.style.setProperty('--ci', ci++);
-        span.textContent = ch;
-        frag.appendChild(span);
-      }
-      node.parentNode.replaceChild(frag, node);
-    } else if (node.nodeType === Node.ELEMENT_NODE) {
-      [...node.childNodes].forEach(walk);
-    }
-  };
-  [...host.childNodes].forEach(walk);
-}
-
-function initHeroTitleFx() {
-  const title = $('#heroTitle');
-  if (!title || !useCursor) return;
+function initHeroTitleFx(title) {
+  if (!title || reduce) return;
   const chars = [...title.querySelectorAll('.hchar')];
-  if (!chars.length) return;
-  let raf = 0, live = false, mx = 0, my = 0;
+  let raf = 0, releaseTimer = 0, live = false, mx = 0, my = 0;
   const apply = () => {
     raf = 0;
-    const radius = Math.max(110, Math.min(sc.vw, sc.vh) * 0.2);
-    // 批量读取后再一次写入，避免逐个字符强制重算布局。
+    const radius = Math.max(76, Math.min(sc.vw, sc.vh) * .2);
+    // Finish geometry reads before any writes, including on touchscreens.
     const bounds = live ? chars.map(ch => ch.getBoundingClientRect()) : null;
-    for (let i = 0; i < chars.length; i++) {
-      const ch = chars[i];
-      if (!live) {
-        ch.style.setProperty('--pull', '0');
-        ch.style.setProperty('--tilt', '0');
-        continue;
-      }
-      const r = bounds[i];
-      const dx = mx - (r.left + r.width / 2);
-      const dy = my - (r.top + r.height / 2);
-      const raw = 1 - Math.hypot(dx, dy) / radius;
-      const pull = raw > 0 ? raw * raw * (3 - 2 * raw) : 0;
-      ch.style.setProperty('--pull', pull.toFixed(3));
-      ch.style.setProperty('--tilt', (pull * Math.max(-1, Math.min(1, dx / radius))).toFixed(3));
-    }
+    chars.forEach((ch, i) => {
+      const r = bounds?.[i];
+      const dx = r ? mx - r.left - r.width / 2 : radius;
+      const dy = r ? my - r.top - r.height / 2 : radius;
+      const pull = smooth01(clamp01(1 - Math.hypot(dx, dy) / radius));
+      if (!pull && !ch.classList.contains('is-lifted')) return;
+      ch.classList.toggle('is-lifted', pull > 0);
+      ch.style.setProperty('--pull', pull ? pull.toFixed(3) : '');
+      ch.style.setProperty('--tilt', pull ? (pull * dx / radius).toFixed(3) : '');
+    });
   };
   const queue = () => { if (!raf) raf = requestAnimationFrame(apply); };
-  title.addEventListener('pointermove', event => {
-    live = true; mx = event.clientX; my = event.clientY; queue();
-  }, { passive: true });
-  title.addEventListener('pointerleave', () => { live = false; queue(); });
-  title.addEventListener('pointercancel', () => { live = false; queue(); });
+  const reset = () => { if (live) { live = false; queue(); } };
+  const track = event => {
+    if (!event.isPrimary) return;
+    clearTimeout(releaseTimer);
+    live = true;
+    mx = event.clientX;
+    my = event.clientY;
+    queue();
+  };
+  title.addEventListener('pointerdown', track, { passive: true });
+  title.addEventListener('pointermove', track, { passive: true });
+  // A quick tap can end before the first animation frame. Let it register.
+  title.addEventListener('pointerup', e => {
+    if (e.pointerType !== 'mouse') releaseTimer = setTimeout(reset, 160);
+  });
+  title.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') reset(); });
+  title.addEventListener('pointercancel', reset);
+  window.addEventListener('blur', reset);
+  return () => {
+    clearTimeout(releaseTimer);
+    cancelAnimationFrame(raf);
+    window.removeEventListener('blur', reset);
+  };
 }
 
 /* =================================================================
@@ -3061,11 +3049,13 @@ function initHeroTitleFx() {
 ================================================================= */
 (async function boot() {
   scrollContent = $('#scrollContent');
-  await injectContent();
+  const content = await injectContent();
   runLoader();
   lightMode = readSetting('mf-theme') === 'light';
   document.body.classList.toggle('light', lightMode);
   await initEditions({
+    content,
+    animateTitle: initHeroTitleFx,
     reduced: reduce,
     navigate: target => navigateTo(target, navMeta(target)),
     startOrbit() {
@@ -3110,10 +3100,8 @@ function initHeroTitleFx() {
   } else if (!isPreview) {
     initLiveChat();
   }
-  splitTitleChars();
   splitPortfolioTitle();
-  splitHeroTitleChars();
-  initHeroTitleFx();
+  initHeroTitleFx($('#heroTitle'));
 
   await Promise.race([
     document.fonts.ready,

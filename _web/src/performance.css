@@ -11,9 +11,8 @@ html.system-cursor :is(.cursor, .cursor-ring, .cursor-trail) {
 
 html.system-cursor body { cursor: auto; }
 html.system-cursor :is(a, button, input[type="range"]) { cursor: pointer; }
-/* No pointer attraction on these devices. Avoid a separate identity transform
-   and brightness(1) saturate(1) blur(0) filter for every letter. */
-html.system-cursor .hero__title .hchar {
+/* Keep idle touch glyphs off individual compositor layers. */
+html.system-cursor .hero__title .hchar:not(.is-lifted) {
   filter: none;
   transform: none;
 }

@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" translate="no" class="notranslate">
 <head>
   <meta charset="UTF-8" />
+  <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#020308" />
   <title>MAGNETO — Creative Developer & WebGL Artist</title>
@@ -85,8 +86,8 @@
       <button class="tool tool--icon" id="fxBtn" data-magnetic aria-label="Particle controls" aria-expanded="false">
         <span class="fx-icon"><i></i><i></i><i></i></span>
       </button>
-      <button class="tool tool--menu" id="menuBtn" data-magnetic aria-label="Open menu" aria-expanded="false" aria-controls="menu">
-        <span class="tool__label" id="menuLabel">Menu</span>
+      <button class="tool tool--menu" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="menu">
+        <span class="tool__label" aria-hidden="true"><span>Menu</span><span>Close</span></span>
         <span class="tool__dots"><i></i><i></i></span>
       </button>
     </div>
@@ -179,7 +180,7 @@
         <div class="hero__stage">
           <div class="signature reveal"><span class="signature__mark" aria-hidden="true"></span><span id="authorName"></span><i></i><span id="authorRole"></span></div>
           <span class="hero__ghost" aria-hidden="true">ORBIT</span>
-          <h1 class="hero__title" id="heroTitle"></h1>
+          <h1 class="hero__title notranslate" translate="no" id="heroTitle"></h1>
         </div>
 
         <div class="hero__bottom">
@@ -221,7 +222,7 @@
         </div>
         <div class="about__grid">
           <div class="about__main">
-            <h2 class="section__title reveal-text"><span id="aboutTitleText">Where design<br/>meets real-time.</span></h2>
+            <h2 class="section__title reveal-text notranslate" translate="no"><span id="aboutTitleText">Where design<br/>meets real-time.</span></h2>
             <ul class="about__principles reveal" style="--delay:.15s">
               <li><span>01</span> Art direction</li>
               <li><span>02</span> Real-time graphics</li>

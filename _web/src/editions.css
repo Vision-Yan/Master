@@ -47,17 +47,20 @@ html.no-gl[data-edition="orbit"] #editionArt::after{content:"";position:absolute
 .logo{letter-spacing:-.052em;font-weight:730;font-size:clamp(18px,1.6vw,29px)}
 .logo em{font-size:.48em;vertical-align:top;margin-left:2px;position:relative;top:.16em}
 .tool--menu{padding-inline:19px;gap:15px}
+.header .tool--menu .tool__label{display:grid}
+.tool__label span{grid-area:1/1;text-align:center;transition:transform .46s var(--ease),opacity .24s ease}
+[aria-expanded=false] .tool__label span:last-child{opacity:0;transform:translateY(55%)}
+[aria-expanded=true] .tool__label span:first-child{opacity:0;transform:translateY(-55%)}
 .header .tool--menu .tool__dots{display:grid;gap:4px}
 html body .header .tool--menu .tool__dots i{height:1px;width:15px;border-radius:0;background:currentColor;transition:transform .45s var(--ease)}
-.menu-active .tool__dots i:first-child{transform:translateY(2.5px) rotate(45deg)}
-.menu-active .tool__dots i:last-child{transform:translateY(-2.5px) rotate(-45deg)}
+[aria-expanded=true] .tool__dots i:first-child{transform:translateY(2.5px) rotate(45deg)}
+[aria-expanded=true] .tool__dots i:last-child{transform:translateY(-2.5px) rotate(-45deg)}
 .header-shade{height:calc(max(clamp(18px,3vw,36px),env(safe-area-inset-top)) + 100px);
   background:linear-gradient(180deg,var(--bg) 0%,var(--bg) calc(100% - 52px),transparent)}
 .header .theme-icon{background:linear-gradient(90deg,currentColor 50%,transparent 50%);border:1px solid currentColor;box-shadow:none;transform:rotate(-32deg);transition:transform .65s var(--ease)}
 .light .theme-icon{transform:rotate(148deg)}
 .header .fx-icon i{background:currentColor}
 @media(max-width:860px){
-  .header .tool--menu .tool__label{display:block}
   .tool--menu{gap:10px;padding-inline:14px}
   .header .nav-tools{gap:6px}
   .header .tool--icon{padding:0}
@@ -76,7 +79,7 @@ html body .header .tool--menu .tool__dots i{height:1px;width:15px;border-radius:
   .header:has(.tool--presence) .tool--menu{padding:0 8px}
 }
 
-/* Orbit · wide, unboxed composition with a single spectral accent. */
+/* Orbit keeps the original animated spectrum on all three lines. */
 html[data-edition="orbit"] .frame, html[data-edition="orbit"] .hero__ghost{display:none}
 html[data-edition="orbit"] body:not(.light) .overlay-vignette::before{
   background:radial-gradient(ellipse 48% 62% at 73% 45%,#5846bb2e,transparent 82%),
@@ -94,8 +97,9 @@ html[data-edition="orbit"] .hero__title{font-size:clamp(72px,min(10.75vw,16.3svh
 html[data-edition="orbit"] .hero__title .line{padding-left:0;font-weight:510;word-spacing:.065em}
 html[data-edition="orbit"] .hero__title .line:last-child{padding-left:.34em;font-size:1.28em;line-height:.91}
 html[data-edition="orbit"] .hero__title em{letter-spacing:-.048em}
-html[data-edition="orbit"] .hero__title .line:not(:last-child) .hchar{background:none;color:var(--fg);animation:none}
-html[data-edition="orbit"] body:not(.light) .hero__title em .hchar{--ha1:#8edcff;--ha2:#b4baff;--ha3:#c1a0ff;--ha4:#fdb8df;--ha5:#ffe0c7}
+@media(prefers-reduced-motion:reduce){
+  html[data-edition=orbit] .hero__title .hchar{background-position:calc(var(--ci) * 4%) 50%}
+}
 html[data-edition="orbit"] .hero__bottom{position:relative;align-items:end;flex-wrap:nowrap}
 html[data-edition="orbit"] .hero .glass-card{padding:0;margin:0;border:0;border-radius:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;max-width:clamp(370px,30vw,490px)}
 html[data-edition="orbit"] .glass-card p{font-size:clamp(15px,1.1vw,19px);letter-spacing:.005em;line-height:1.55;color:color-mix(in srgb,var(--fg) 78%,transparent);text-wrap:pretty}

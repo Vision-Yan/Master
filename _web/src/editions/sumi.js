@@ -1,46 +1,46 @@
 import { loadArtwork } from '../artwork.js';
 import large from './sumi-art.webp';
 import compact from './sumi-art-small.webp';
+import water from './sumi-water.webp';
+import skiff from './sumi-skiff.webp';
 import './sumi.css';
 
 export const preload = () => loadArtwork(compact, compact + ' 1600w, ' + large + ' 4096w',
   '(orientation: portrait) 91vw, 59vw', 'A ferryman crosses a misty lake beneath a vermilion sun and pine-covered mountains.');
 
-export function mount({ artwork, navigate, reduced }) {
+export function mount({ artwork, navigate, reduced, content }) {
   const home = document.getElementById('home');
-  const text = id => document.getElementById(id).textContent;
   const leaf = document.createElement('article');
   leaf.className = 'ink';
   leaf.innerHTML = `
     <div class="ink__text">
-      <div class="ink__byline"><i></i><span></span></div>
-      <h1><span></span> <em></em></h1>
+      <h1 translate="no" class="notranslate"><span></span> <em></em></h1>
       <p class="ink__statement"></p>
       <button type="button" class="ink__link">Selected work <span aria-hidden="true">↘</span></button>
     </div>
     <figure class="ink__print">
       <button type="button" class="ink__art" aria-label="Open Still Waters in the artwork viewer">
-        <span class="ink__flock" aria-hidden="true"></span>
+        <span class="ink__scene">
+          <span class="ink__flock" aria-hidden="true"></span>
+        </span>
         <svg class="ink__seal" viewBox="0 0 48 48" aria-hidden="true">
           <path fill="currentColor" d="M1 2 46 1 47 46 2 47Z"/>
           <path d="M7 39V9h14v30M8 23h12M27 9v13l7 17 6-17V9M28 11h12M14 9v14" fill="none" stroke="#fff8e9" stroke-width="2.5"/>
         </svg>
       </button>
-      <figcaption><i>Still Waters</i><span>Ink on paper</span>
+      <figcaption><i>Still Waters</i>
         <button type="button" class="ink__expand">Expand <span aria-hidden="true">↗</span></button>
       </figcaption>
-    </figure>
-    <div class="ink__colophon"><span></span><i></i><button type="button">About the artist ↓</button></div>`;
+    </figure>`;
   const find = selector => leaf.querySelector(selector);
-  const parts = text('authorName').trim().split(/\s+/);
+  const parts = content.name.trim().split(/\s+/);
   find('h1 span').textContent = parts.shift();
   find('h1 em').textContent = parts.join(' ');
-  find('.ink__byline span').textContent = text('authorRole');
-  find('.ink__statement').textContent = text('heroDescription');
-  find('.ink__colophon span').textContent = text('heroLocation');
+  find('.ink__statement').textContent = content.hero.description;
   find('.ink__link').onclick = () => navigate('#work');
-  find('.ink__colophon button').onclick = () => navigate('#about');
-  find('.ink__art').prepend(artwork);
+  const art = find('.ink__art');
+  const scene = find('.ink__scene');
+  scene.prepend(artwork);
   const flock = find('.ink__flock');
   for (const [x,y,w] of [[0,39,14],[21,12,19],[38,24,11],[54,49,15],[87,77,10]]) {
     const bird = document.createElement('span');
@@ -99,7 +99,7 @@ export function mount({ artwork, navigate, reduced }) {
     surface.replaceChildren();
     setZoom(false);
   };
-  find('.ink__expand').onclick = find('.ink__art').onclick = () => {
+  const openPrint = () => {
     const full = new Image();
     full.src = large;
     full.alt = artwork.alt;
@@ -111,14 +111,93 @@ export function mount({ artwork, navigate, reduced }) {
     viewer.showModal();
     document.documentElement.classList.add('ink-viewing');
   };
-  let lastY;
+  find('.ink__expand').onclick = openPrint;
+
+  // A click opens the original full print. Dragging across the water steers
+  // the boat instead, leaving vertical panning and pinch zoom to the browser.
+  let startX, dragged = false, targetX = 0, targetY = 0;
+  let x = 0, y = 0, lastY = 0, lastWake = -10, time = 0, nextWave = 0;
+  const boat = document.createElement('span');
+  boat.className = 'ink__boat';
+  const waves = [];
+  if (!reduced) {
+    const planes = [water, skiff].map(url => {
+      const image = new Image();
+      image.src = url;
+      image.alt = '';
+      image.draggable = false;
+      return image;
+    });
+    // Never show blank water or a second skiff during a slow load.
+    Promise.all(planes.map(image => image.decode())).then(() => {
+      if (!scene.isConnected) return;
+      planes[0].className = 'ink__water';
+      boat.append(planes[1]);
+      scene.append(planes[0], boat);
+    }).catch(() => {}); // The complete static print is already in place.
+    for (let i = 0; i < 4; i++) {
+      const wave = document.createElement('span');
+      wave.className = 'ink__wave';
+      wave.innerHTML = '<svg viewBox="0 0 200 30"><path d="M55 5Q8 7 4 15Q8 24 81 25M127 25Q196 21 195 14Q190 7 138 6M73 10Q29 11 27 16Q33 21 105 21M126 20Q175 19 171 13Q163 10 115 10"/></svg>';
+      scene.append(wave);
+      waves.push(wave);
+    }
+  }
+  const stir = (px, py) => {
+    const wave = waves[nextWave++ % waves.length];
+    wave.style.left = px + '%';
+    wave.style.top = py + '%';
+    wave.getAnimations().forEach(a => a.cancel());
+    wave.animate([
+      {opacity:0, transform:'scale(.06)'},
+      {opacity:.56, offset:.14},
+      {opacity:0, transform:'scale(1)'}
+    ], {duration:2380, easing:'cubic-bezier(.18,.55,.44,1)'});
+  };
+  const point = event => {
+    if (reduced || !event.isPrimary) return;
+    const bounds = art.getBoundingClientRect();
+    const u = Math.min(1, Math.max(0, (event.clientX - bounds.left) / bounds.width));
+    const v = Math.min(1, Math.max(0, (event.clientY - bounds.top) / bounds.height));
+    targetX = (u - .4) * 2;
+    targetY = (v - .5) * 2;
+    if (event.buttons && Math.abs(event.clientX - startX) > 7) dragged = true;
+    if (time - lastWake > .38 && v > .76 && u > .22 && u < .71) {
+      stir(u * 100, Math.max(82, v * 100));
+      lastWake = time;
+    }
+  };
+  art.onpointerdown = event => {
+    dragged = false;
+    startX = event.clientX;
+    point(event);
+    if (!reduced && event.isPrimary) art.setPointerCapture(event.pointerId);
+  };
+  art.onpointermove = point;
+  art.onpointerleave = art.onpointercancel = () => { targetX = targetY = 0; };
+  art.onclick = event => { if (!dragged || !event.detail) openPrint(); };
   return {
-    frame({ scroll, fade }) {
+    frame({ scroll, fade, dt }) {
       if (reduced || !fade || viewer.open) return;
-      const next = Math.round(Math.min(1, scroll / innerHeight)*250);
-      if (next === lastY) return;
-      lastY = next;
-      artwork.style.transform = 'translateY(' + (next*.018) + '%) scale(' + (1+next*.0004) + ')';
+      time += dt;
+      const next = Math.round(Math.min(1, scroll / innerHeight) * 250);
+      if (next !== lastY) {
+        scene.style.transform = next ? 'translateY(' + next * .018 + '%) scale(' + (1 + next * .0004) + ')' : '';
+        lastY = next;
+      }
+      const ease = 1 - Math.exp(-dt * 2.3);
+      x += (targetX - x) * ease;
+      y += (targetY - y) * ease;
+      const glide = 50 * x + Math.sin(time * .42) * 7;
+      const bob = 3 * y + Math.sin(time * 1.62) * .9;
+      boat.style.transform = 'translate(' + glide.toFixed(2) + '%,' + bob.toFixed(2) + '%)';
+      if (time - lastWake > 2.15 && boat.isConnected) {
+        stir(45.55 + glide * .2, 87.7 + bob * .12);
+        lastWake = time;
+      }
+      if (Math.abs(x - targetX) + Math.abs(y - targetY) > .0001) {
+        flock.style.translate = (x * 52).toFixed(2) + '% ' + (y * 66).toFixed(2) + '%';
+      }
     },
     destroy() {
       document.documentElement.classList.remove('ink-viewing');

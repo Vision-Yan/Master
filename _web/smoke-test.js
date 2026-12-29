@@ -43,6 +43,15 @@ try {
   // Both the site entry and the Index edition are named index-[hash].js.
   const entry = html.match(/<script[^>]+src="\.\/assets\/([^"]+\.js)"/)?.[1];
   assert.ok(entry && assets.includes(entry), 'Pages HTML must reference the built app');
+  assert.match(html, /<html[^>]+lang="en"[^>]+translate="no"/);
+  assert.match(html, /<meta name="google" content="notranslate"/);
+  assert.doesNotMatch(html, /id="menuBtn"[^>]*data-magnetic/);
+  const solstice = assets.find(name => name.startsWith('cinema-') && name.endsWith('.js'));
+  assert.doesNotMatch(await readFile(join('dist-pages/assets',solstice), 'utf8'),
+    /film__transport|film__slate|film-credit|film__tag/);
+  for (const layer of ['water','skiff']) {
+    assert(assets.some(name => name.startsWith('sumi-' + layer + '-') && name.endsWith('.webp')), layer);
+  }
   assert.match(html, /id="openStyles"[^>]*aria-controls="stylePanel"/);
   assert.match(html, /id="stylePanel"[^>]*hidden/);
   assert.match(html, /id="stylesBack"/);

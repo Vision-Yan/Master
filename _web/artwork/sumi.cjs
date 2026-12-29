@@ -5,6 +5,7 @@
  * available. NODE_PATH may point to an existing Playwright install. No raster
  * input, fonts, web requests or rescaling. Each sheet is drawn at final size.
  * For a proof: node artwork/sumi.cjs 1280 proof.webp
+ * For the interactive lake and skiff: node artwork/sumi.cjs --layers
  *
  * All distances use 1280 x 1000 design units. Fixed seeds keep the major
  * elements in register when changing the resolution or adding brushwork.
@@ -13,13 +14,13 @@ const { chromium } = require('playwright');
 const { writeFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 
-function render(width) {
+function render({ width, layers }) {
   const height = width * 25 / 32;
   const k = width / 1280;
   const paper = document.createElement('canvas');
   paper.width = width;
   paper.height = height;
-  const g = paper.getContext('2d', { alpha: false, willReadFrequently: true });
+  let g = paper.getContext('2d', { alpha: false, willReadFrequently: true });
   g.scale(k, k);
   g.lineCap = g.lineJoin = 'round';
   g.fillStyle = 'white';
@@ -478,7 +479,7 @@ function render(width) {
     g.restore();
   }
   seed = 3136689898;
-  skiff(512,865);
+  if (!layers) skiff(512,865);
 
   // The framing pines and the two banks, cropped like a handscroll.
   seed = 3150659206;
@@ -515,23 +516,52 @@ function render(width) {
     px[i+2] = 17 + original[src+2] * .85 + tooth;
   }
   g.putImageData(image, 0, 0);
+  if (layers) {
+    // Both planes occupy (30%,80%) to (50%,92%) of the original sheet.
+    // Render open water with the same paper grain, then paint the entire
+    // skiff, reflection and pole independently on a transparent sheet.
+    const plane = document.createElement('canvas');
+    plane.width = Math.round(256 * k);
+    plane.height = Math.round(120 * k);
+    const lake = g.getImageData(Math.round(384*k),800*k,plane.width,plane.height);
+    g = plane.getContext('2d');
+    g.putImageData(lake,0,0);
+    const water = plane.toDataURL('image/webp', .94).split(',')[1];
+    g.clearRect(0,0,plane.width,plane.height);
+    g.scale(k,k);
+    g.lineCap = g.lineJoin = 'round';
+    seed = 3136689898;
+    skiff(128,65);
+    return {water, skiff:plane.toDataURL('image/webp', .98).split(',')[1]};
+  }
   return paper.toDataURL('image/webp', .907).split(',')[1];
 }
 
 (async function generate() {
   const [, , size, destination] = process.argv;
-  if (size && (!destination || !Number.isInteger(+size / 32) || +size <= 0 || +size > 8192)) {
+  const layers = size === '--layers';
+  if (!layers && size && (!destination || !Number.isInteger(+size / 32) || +size <= 0 || +size > 8192)) {
     throw new Error('Supply a width divisible by 32 (32–8192) and a destination WebP path.');
   }
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   try {
     const page = await browser.newPage();
+    if (layers) {
+      const planes = await page.evaluate(render, {width:4096, layers});
+      for (const [name, data] of Object.entries(planes)) {
+        const file = resolve(__dirname,'../src/editions/sumi-' + name + '.webp');
+        const image = Buffer.from(data,'base64');
+        writeFileSync(file, image);
+        console.log(name, image.length, file);
+      }
+      return;
+    }
     const targets = size ? [[+size, destination]] : [
       [1600, resolve(__dirname,'../src/editions/sumi-art-small.webp')],
       [4096, resolve(__dirname,'../src/editions/sumi-art.webp')],
     ];
     for (const [width, file] of targets) {
-      const data = await page.evaluate(render, width);
+      const data = await page.evaluate(render, {width});
       const image = Buffer.from(data, 'base64');
       if (image.toString('ascii', 8, 12) !== 'WEBP') throw new Error('WebP export failed.');
       writeFileSync(file, image);
