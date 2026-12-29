@@ -1,4 +1,6 @@
 import './style.css';
+import './performance.css';
+import { initEditions, drawEdition, resizeEdition, cancelEdition, readSetting, saveSetting, updateChrome } from './editions.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -7,6 +9,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { gsap } from 'gsap';
 import { planetVertex, planetFragment, starVertex, starFragment } from './shaders.js';
 import { fetchPortfolio, pageContent as localPageContent } from './api.js';
+import { printFor } from './prints.js';
 
 const $ = (s, c = document) => c.querySelector(s);
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -18,6 +21,12 @@ const safeHref = value => {
   try { return new URL(candidate).protocol === 'https:' ? candidate : '#'; } catch { return '#'; }
 };
 const isMobile = matchMedia('(max-width:860px)').matches;
+// 触控输入与画质档位分开判断。横屏 iPad 保持原来的粒子数和 DPR。
+const nativeScroll = matchMedia('(pointer: coarse)').matches ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const useCursor = !isMobile && (!nativeScroll || matchMedia('(any-pointer: fine)').matches);
+document.documentElement.classList.toggle('native-scroll', nativeScroll);
+document.documentElement.classList.toggle('system-cursor', !useCursor);
 const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const isPreview = new URLSearchParams(location.search).has('preview');
 const renderDpr = Math.min(devicePixelRatio, isMobile ? 1.25 : 1.75);
@@ -128,6 +137,9 @@ function buildSectionRail(navLinks) {
   if (total) total.textContent = `/ ${String(links.length).padStart(2, '0')}`;
 }
 function cacheRail() {
+  railState.progress = $('#scrollProgressBar');
+  railState.fill = $('#railFill');
+  railState.current = $('#railCurrent');
   railState.sections = [...document.querySelectorAll('[data-bg-section]')].map(el => ({
     id: el.id,
     top: el.getBoundingClientRect().top + sc.current
@@ -138,21 +150,20 @@ function cacheRail() {
 function updateScrollUI(p) {
   if (updateScrollUI.lastPos !== null && Math.abs(sc.current - updateScrollUI.lastPos) < 0.01) return;
   updateScrollUI.lastPos = sc.current;
-  const progress = $('#scrollProgressBar');
-  if (progress) progress.style.width = `${(p * 100).toFixed(2)}%`;
-  const fill = $('#railFill');
-  if (fill) fill.style.height = `${(p * 100).toFixed(2)}%`;
+  const { progress, fill, current } = railState;
+  if (progress) progress.style.transform = `scaleX(${p.toFixed(4)})`;
+  if (fill) fill.style.transform = `scaleY(${p.toFixed(4)})`;
   const scrolled = sc.current > 48;
   if (scrolled !== updateScrollUI.scrolled) {
     updateScrollUI.scrolled = scrolled;
     document.body.classList.toggle('is-scrolled', scrolled);
   }
-  const pastHero = sc.current > innerHeight * 1.1;
+  const pastHero = sc.current > sc.vh * 1.1;
   if (pastHero !== updateScrollUI.pastHero) {
     updateScrollUI.pastHero = pastHero;
     document.body.classList.toggle('is-past-hero', pastHero);
   }
-  const probe = sc.current + innerHeight * 0.4;
+  const probe = sc.current + sc.vh * 0.4;
   let active = railState.sections[0]?.id || '';
   for (const section of railState.sections) {
     if (section.top <= probe) active = section.id;
@@ -163,7 +174,6 @@ function updateScrollUI(p) {
       item.classList.toggle('is-active', item.dataset.target === `#${active}`);
     });
     const index = railState.items.findIndex(item => item.dataset.target === `#${active}`);
-    const current = $('#railCurrent');
     if (current) current.textContent = String(index >= 0 ? index + 1 : 1).padStart(2, '0');
   }
 }
@@ -210,6 +220,8 @@ async function injectContent() {
   renderLoaderBrand(siteConfig.brand);
 
   setContentText('#heroAvailability', copy.hero.availability);
+  setContentText('#authorName', siteConfig.name);
+  setContentText('#authorRole', siteConfig.role);
   renderHeroTitle($('#heroTitle'), copy.hero.titleLines);
   setContentText('#heroDescription', copy.hero.description);
   setContentText('#heroMeta1', copy.hero.meta?.[0]);
@@ -249,7 +261,8 @@ async function injectContent() {
   mail.href = `mailto:${siteConfig.email}`;
 
   // Menu navigation
-  $('#menuNav').innerHTML = navLinks.map(l => {
+  $('#openStyles .menu__nav-index').textContent = String(navLinks.length + 1).padStart(2, '0');
+  $('#menuNav').insertAdjacentHTML('afterbegin', navLinks.map(l => {
     const href = safeHref(l.href);
     const scrollAttr = href.startsWith('#') ? ' data-scroll' : '';
     const label = escapeHtml(l.label);
@@ -257,7 +270,7 @@ async function injectContent() {
       <span class="menu__nav-index">${escapeHtml(l.index)}</span>
       <span class="menu__label" data-label="${label}"><span class="menu__label-base">${label}</span></span>
     </a>`;
-  }).join('');
+  }).join(''));
 
   // Social links
   const socialHtml = socials.map(s => `<a href="${escapeHtml(safeHref(s.href))}" target="_blank" rel="noopener noreferrer" data-link>${escapeHtml(s.label)}</a>`).join('');
@@ -274,6 +287,10 @@ async function injectContent() {
       <span class="work-row__arrow" aria-hidden="true">↗</span>
     </a>`).join('');
   setContentText('#workCount', String(projects.length).padStart(2, '0'));
+  document.querySelectorAll('#workList .work-row').forEach((row, i) => {
+    row.style.setProperty('--plate', printFor(i));
+    row.style.setProperty('--g', row.dataset.grad);
+  });
 
   // Personal portfolio list
   const portfolioList = $('#portfolioList');
@@ -594,9 +611,9 @@ const BASE_COUNT = {
 // 基准视觉参数
 const params = {
   density: 0.45,       // 粒子密度倍率
-  brightness: 0.3,     // 行星亮度
-  saturation: 2.0,     // 色彩饱和度
-  hue: 0.08,           // 色相偏移 0~1
+  brightness: 0.76,    // 行星亮度
+  saturation: 1.35,    // 色彩饱和度
+  hue: 0.05,           // 色相偏移 0~1
   starBrightness: 0.22,// 星空亮度
   bloom: 0.55,         // 辉光强度
   spin: 0.05,          // 自转速度
@@ -986,9 +1003,11 @@ function initDayBackdrop() {
 
 function initThree() {
   const canvas = $('#webgl');
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false });
-  renderer.setSize(innerWidth, innerHeight);
-  renderer.setPixelRatio(renderDpr);
+  // 3D 深度测试只发生在 RenderPass 的离屏缓冲；屏幕只接收最终的输出。
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false });
+  renderer.setDrawingBufferSize(innerWidth, innerHeight, renderDpr);
+  canvas.style.width = innerWidth + 'px';
+  canvas.style.height = innerHeight + 'px';
   renderer.setClearColor('#000104', 1);
   renderer.toneMapping = THREE.NoToneMapping;
 
@@ -1026,15 +1045,26 @@ function initThree() {
 
   // 后期：辉光
   composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, camera));
+  // scene.background 在绑定 HDR 目标后按线性色彩清屏，和夜间着色器的 uDark 完全一致。
+  scene.background = dayBackdrop.material.uniforms.uDark.value;
+  const scenePass = new RenderPass(scene, camera);
+  scenePass.clear = false; // 纯色背景已触发清屏
+  composer.addPass(scenePass);
   bloom = new UnrealBloomPass(
     new THREE.Vector2(innerWidth, innerHeight),
     params.bloom, // strength
     0.2,          // radius：收紧辉光，避免整屏泛白
     0.7           // ★ threshold：只让高亮核心发光，背景保持纯黑
   );
+  // 辉光各级只绘制全屏三角形，不分配无用的深度缓冲。保留原分辨率及全部采样层。
+  for (const target of [bloom.renderTargetBright, ...bloom.renderTargetsHorizontal, ...bloom.renderTargetsVertical]) {
+    target.depthBuffer = false;
+  }
   composer.addPass(bloom);
-  composer.addPass(new OutputPass());
+  const output = new OutputPass();
+  // OutputPass 直接写到屏幕，前两个 pass 均在 readBuffer 上完成，无需每帧交换两张 HDR 纹理。
+  output.needsSwap = false;
+  composer.addPass(output);
   // 预热所有材质/着色器，避免昼夜切换时首次渲染隐藏对象触发编译卡顿
   if (renderer && typeof renderer.compile === 'function') {
     renderer.compile(scene, camera);
@@ -1061,13 +1091,12 @@ function planetState(p) {
 /* =================================================================
    3. 惯性平滑滚动 + 进场揭示
 ================================================================= */
-const sc = { ease: 0.075, current: 0, target: 0, max: 0 };
+const sc = { current: 0, target: 0, max: 0, vh: innerHeight, vw: innerWidth, dirty: true };
 let scrollContent, revealItems = [], revealActive = false;
 let revealDone = false;
 const sectionFx = { items: [] };
 const navFx = { busy: false, tween: null, tweening: false };
 const dayPointer = { x: 0, y: 0 };
-const motionFx = { prevY: 0, blur: 0, applied: 0 };
 const portfolioFx = {
   head: null, list: null, headTop: 0, listTop: 0,
   headLive: false, listLive: false,
@@ -1125,8 +1154,32 @@ function tickAuroraBlobs() {
 
 function setBodyHeight() {
   const h = scrollContent.offsetHeight;
-  document.body.style.height = h + 'px';
-  sc.max = Math.max(h - innerHeight, 1);
+  sc.vh = innerHeight;
+  sc.vw = innerWidth;
+  sc.height = h;
+  sc.max = Math.max(h - sc.vh, 1);
+  sc.dirty = true;
+  if (nativeScroll) {
+    // 刷新恢复、横竖屏切换及 Safari 地址栏变化后，以真实文档位置为准。
+    sc.current = sc.target = window.scrollY;
+  } else if (document.body.style.height !== h + 'px') {
+    document.body.style.height = h + 'px';
+  }
+  if (!sc.observing) {
+    sc.observing = true;
+    if ('ResizeObserver' in window) {
+      const observer = new ResizeObserver(() => {
+        if (scrollContent.offsetHeight !== sc.height) onResize();
+      });
+      observer.observe(scrollContent);
+    }
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(entries => {
+        for (const {target, isIntersecting} of entries) target.classList.toggle('is-offscreen', !isIntersecting);
+      }, { rootMargin: '80px' });
+      scrollContent.querySelectorAll('.hero, .ticker').forEach(el => observer.observe(el));
+    }
+  }
 }
 function cacheBgTransition() {
   bgFx.stage = bgFx.stage || $('#bgStage');
@@ -1137,8 +1190,8 @@ function cacheBgTransition() {
   // About 区顶部在文档中的滚动位置
   const aboutTop = bgFx.about.getBoundingClientRect().top + sc.current;
   // 在接近 About 时才开始过渡（Hero 区内滚动卡片保持满显，避免顶部/微滚状态不一致）
-  bgFx.start = aboutTop - innerHeight * 0.55;
-  bgFx.end = aboutTop - innerHeight * 0.05;
+  bgFx.start = aboutTop - sc.vh * 0.55;
+  bgFx.end = aboutTop - sc.vh * 0.05;
 }
 function cacheReveals() {
   revealItems = [...document.querySelectorAll('.reveal,.reveal-text,.row-reveal')].map(el => {
@@ -1149,7 +1202,7 @@ function cacheReveals() {
 }
 function checkReveals() {
   if (!revealActive || revealDone) return;
-  const trigger = sc.current + innerHeight * 0.86;
+  const trigger = sc.current + sc.vh * 0.86;
   let allShown = true;
   for (const it of revealItems) {
     if (!it.shown && it.top < trigger) { it.el.classList.add('is-visible'); it.shown = true; }
@@ -1158,12 +1211,18 @@ function checkReveals() {
   if (allShown) revealDone = true;
 }
 
+function setCanvasOpacity(value) {
+  if (!renderer || bgFx.opacity === value) return;
+  bgFx.opacity = value;
+  renderer.domElement.style.opacity = value;
+}
+
 // 背景过渡进度：基于平滑滚动位置映射 0~1，写入 CSS 变量驱动遮罩
 function updateBgTransition() {
   if (!bgFx.stage) return;
   // 昼→夜：配色还在延后切换时，WebGL 画布保持不透明，用正在变暗的背景承接扫光
   if (!lightMode && palettePending) {
-    renderer.domElement.style.opacity = '1';
+    setCanvasOpacity('1');
     return;
   }
   // 白昼：等高线画布始终可见，不再用幕布覆盖；同时保留完整 Hero 内容
@@ -1177,7 +1236,7 @@ function updateBgTransition() {
     }
     // 昼夜切换时画布随主题进度淡入，避免旧场景突然盖到白昼纸面上
     const o = Math.min(1, Math.max(0.02, themeProxy.t));
-    renderer.domElement.style.opacity = o.toFixed(3);
+    setCanvasOpacity(o.toFixed(3));
     return;
   }
   const span = Math.max(bgFx.end - bgFx.start, 1);
@@ -1189,12 +1248,13 @@ function updateBgTransition() {
   // 避免在滚到正文区切黑夜时短暂露出正在过渡中的亮色 body 背景导致整屏闪白
   const holdDarkCanvas = themeProxy.t > 0.01;
   const targetCanvasOp = holdDarkCanvas ? 1 : (1 - e * 0.96);
-  if (Math.abs(e - bgFx.p) > 0.0005 || Math.abs(targetCanvasOp - (bgFx.canvasOp ?? -1)) > 0.001) {
+  if (Math.abs(e - bgFx.p) > 0.0005 || (e !== bgFx.p && (e === 0 || e === 1 || bgFx.p === 1)) ||
+      Math.abs(targetCanvasOp - (bgFx.canvasOp ?? -1)) > 0.001) {
     bgFx.p = e;
     bgFx.canvasOp = targetCanvasOp;
     bgFx.stage.style.setProperty('--p', e.toFixed(4));
     // 覆盖时让小行星画布与暗角随之淡出，避免边缘穿帮
-    renderer.domElement.style.opacity = targetCanvasOp.toFixed(3);
+    setCanvasOpacity(targetCanvasOp.toFixed(3));
     // Hero 内容（含磨砂玻璃卡片）随幕布升起一起被盖住淡出，不再浮在遮罩之上
     if (bgFx.hero) {
       const f = Math.max(0, 1 - e * 1.25);
@@ -1208,27 +1268,35 @@ function updateBgTransition() {
 function cacheSectionFx() {
   sectionFx.lastPos = null;
   if (reduce || !scrollContent) { sectionFx.items = []; return; }
+  const wide = sc.vw > 860; // 窄屏 CSS 只使用章节标题下划线进度
   sectionFx.items = [...scrollContent.querySelectorAll('.section, .ticker, .footer')].map(el => {
     const rect = el.getBoundingClientRect();
-    return { el, top: rect.top + sc.current, height: rect.height, ep: -1, xp: -1 };
-  });
+    const ticker = el.classList.contains('ticker');
+    const layer = wide ? (ticker ? el : el.querySelector(':scope > .shell')) : null;
+    const heading = el.querySelector('.section__head');
+    return { layer, heading, ticker, top: rect.top + sc.current, height: rect.height, ep: -1, xp: -1 };
+  }).filter(item => item.layer || item.heading);
 }
 function updateSectionFx() {
   if (!sectionFx.items.length) return;
   if (sectionFx.lastPos === sc.current) return;
   sectionFx.lastPos = sc.current;
-  const vh = innerHeight;
+  const vh = sc.vh;
   for (const item of sectionFx.items) {
     const viewTop = item.top - sc.current;
     // 进入进度按区块自身高度收敛：短区块（如页脚）完全进入视口时即完全显现
     const enterSpan = Math.max(1, Math.min(item.height * 0.9, vh * 0.55));
     const ep = smooth01(clamp01((vh - viewTop) / enterSpan));
-    const xp = smooth01(clamp01((vh * 0.9 - (viewTop + item.height)) / (vh * 0.7)));
-    if (Math.abs(ep - item.ep) > 0.0015 || Math.abs(xp - item.xp) > 0.0015) {
+    if (Math.abs(ep - item.ep) > 0.0015) {
       item.ep = ep;
+      item.layer?.style.setProperty('--ep', ep.toFixed(3));
+      item.heading?.style.setProperty('--heading-progress', ep.toFixed(3));
+    }
+    if (!item.layer || item.ticker) continue;
+    const xp = smooth01(clamp01((vh * 0.9 - (viewTop + item.height)) / (vh * 0.7)));
+    if (Math.abs(xp - item.xp) > 0.0015) {
       item.xp = xp;
-      item.el.style.setProperty('--ep', ep.toFixed(3));
-      item.el.style.setProperty('--xp', xp.toFixed(3));
+      item.layer.style.setProperty('--xp', xp.toFixed(3));
     }
   }
 }
@@ -1241,19 +1309,19 @@ function cachePortfolioFx() {
   portfolioFx.headTop = portfolioFx.head.getBoundingClientRect().top + sc.current;
   portfolioFx.listTop = portfolioFx.list
     ? portfolioFx.list.getBoundingClientRect().top + sc.current
-    : portfolioFx.headTop + innerHeight * 0.4;
-  portfolioFx.enterStart = portfolioFx.headTop - innerHeight * 0.95;
-  portfolioFx.enterEnd = portfolioFx.headTop - innerHeight * 0.4;
+    : portfolioFx.headTop + sc.vh * 0.4;
+  portfolioFx.enterStart = portfolioFx.headTop - sc.vh * 0.95;
+  portfolioFx.enterEnd = portfolioFx.headTop - sc.vh * 0.4;
   if (portfolioFx.opened) portfolioFx.head.classList.add('is-open');
 }
 function updatePortfolioFx() {
   if (reduce || !portfolioFx.head || portfolioFx.done) return;
-  const trigger = sc.current + innerHeight * 0.86;
+  const trigger = sc.current + sc.vh * 0.86;
   if (!portfolioFx.headLive && portfolioFx.headTop < trigger) {
     portfolioFx.headLive = true;
     portfolioFx.head.classList.add('is-live');
   }
-  if (!portfolioFx.listLive && portfolioFx.list && portfolioFx.listTop < sc.current + innerHeight * 0.9) {
+  if (!portfolioFx.listLive && portfolioFx.list && portfolioFx.listTop < sc.current + sc.vh * 0.9) {
     portfolioFx.listLive = true;
     portfolioFx.list.classList.add('is-live');
   }
@@ -1279,12 +1347,14 @@ function scrollDestination(selector) {
   const el = document.querySelector(selector);
   if (!el) return null;
   const rect = el.getBoundingClientRect();
-  return Math.min(Math.max(0, rect.top + sc.current), sc.max);
+  return Math.min(Math.max(0, rect.top + (nativeScroll ? window.scrollY : sc.current)), sc.max);
 }
 function jumpScroll(dest) {
   navFx.tweening = false;
+  sc.dirty = true;
   sc.current = dest;
   sc.target = dest;
+  if (!nativeScroll) scrollContent.style.transform = `translate3d(0,${-dest}px,0)`;
   window.scrollTo(0, dest);
 }
 function tweenWindowScroll(dest, duration = 1.05, ease = 'power4.inOut') {
@@ -1347,51 +1417,104 @@ function navMeta(href, fallbackLabel = '', fallbackIndex = '') {
    4. 主渲染循环
 ================================================================= */
 let last = performance.now();
+let renderedFade = -1, coveredSince = null, hiddenTime = 0;
+let placeOrbit = true;
 function tick(now) {
+  requestAnimationFrame(tick);
+  if (document.hidden) { last = now; return; }
+  if (sc.resizePending) resizeViewport();
   const deltaMs = Math.max(0, now - last);
   const dt = Math.min(deltaMs / 1000, 0.05);
   const scrollDt = Math.min(deltaMs / 1000, 0.25);
   last = now; elapsed += dt;
 
-  // 平滑滚动（时间步长指数缓动：高刷屏与低帧率下手感一致）
-  sc.current += (sc.target - sc.current) * (1 - Math.exp(-scrollDt * 5.2));
-  if (Math.abs(sc.target - sc.current) < 0.05) sc.current = sc.target;
-  scrollContent.style.transform = `translate3d(0,${-sc.current}px,0)`;
-
-  // 动态模糊：高速滚动时内容带一点运动模糊，慢下来立即恢复锐利
-  if (!reduce && !isMobile) {
-    const vy = (sc.current - motionFx.prevY) / Math.max(scrollDt, 0.0001);
-    motionFx.prevY = sc.current;
-    const targetBlur = Math.min(1, Math.abs(vy) / 2000);
-    motionFx.blur += (targetBlur - motionFx.blur) * (1 - Math.exp(-scrollDt * 12));
-    const activeBlur = motionFx.blur > 0.02;
-    const blurPx = activeBlur ? Math.min(1.2, motionFx.blur * 1.2) : 0;
-    if (Math.abs(blurPx - motionFx.applied) > 0.02 || (!activeBlur && motionFx.applied !== 0)) {
-      motionFx.applied = activeBlur ? blurPx : 0;
-      scrollContent.style.filter = activeBlur ? `blur(${blurPx.toFixed(2)}px)` : '';
+  // 触摸滚动由浏览器合成线程负责，只读取被动 scroll 事件更新的位置。
+  // iOS 弹性回滚可能超出文档两端，限制动画进度，避免负的行星关键帧下标。
+  const target = Math.max(0, Math.min(sc.target, sc.max));
+  const scrollChanged = sc.dirty || target !== sc.current;
+  if (scrollChanged) {
+    sc.dirty = false;
+    if (nativeScroll) {
+      sc.current = target;
+    } else {
+      sc.current += (target - sc.current) * (reduce ? 1 : 1 - Math.exp(-scrollDt * 8.4));
+      if (Math.abs(target - sc.current) < 0.05) sc.current = target;
+      scrollContent.style.transform = `translate3d(0,${-sc.current}px,0)`;
     }
+  }
+  const p = clamp01(sc.current / sc.max);
+
+  if (scrollChanged) {
+    checkReveals();
+    updateSectionFx();
+    updatePortfolioFx();
+    updateScrollUI(p);
+    if (bgFx.about) {
+      const span = Math.max(bgFx.end - bgFx.start, 1);
+      celestialFade = 1 - smooth01(clamp01((sc.current - bgFx.start) / span));
+    }
+  }
+  if (scrollChanged || bgFx.light !== lightMode || bgFx.t !== themeProxy.t || bgFx.pending !== palettePending) {
+    bgFx.light = lightMode;
+    bgFx.t = themeProxy.t;
+    bgFx.pending = palettePending;
+    updateBgTransition();
+  }
+
+  if (useCursor && trail.has) {
+    if (cur.rx !== cur.mx || cur.ry !== cur.my) {
+      cur.rx += (cur.mx - cur.rx) * 0.18;
+      cur.ry += (cur.my - cur.ry) * 0.18;
+      if (Math.abs(cur.mx - cur.rx) < 0.01) cur.rx = cur.mx;
+      if (Math.abs(cur.my - cur.ry) < 0.01) cur.ry = cur.my;
+      ring.style.transform = `translate(${cur.rx}px,${cur.ry}px) translate(-50%,-50%)`;
+    }
+    if (document.documentElement.dataset.edition === 'orbit') drawCursorTrail();
+  }
+
+  if (drawEdition({ time: elapsed, dt, x: pointer.x, y: pointer.y, scroll: sc.current, progress: p, fade: celestialFade, light: lightMode })) {
+    renderedFade = -1;
+    coveredSince = null;
+    return;
+  }
+  if (bgFx.scene && bgFx.p > 0.001 && !lightMode) {
+    initAuroraBlobs();
+    tickAuroraBlobs();
+    if (useCursor) {
+      const tx = pointer.x * 26, ty = pointer.y * 18;
+      if (Math.abs(tx - auroraParallax.x) > 0.005 || Math.abs(ty - auroraParallax.y) > 0.005) {
+        auroraParallax.x += (tx - auroraParallax.x) * 0.05;
+        auroraParallax.y += (ty - auroraParallax.y) * 0.05;
+        bgFx.scene.style.setProperty('--mx', auroraParallax.x.toFixed(2) + 'px');
+        bgFx.scene.style.setProperty('--my', auroraParallax.y.toFixed(2) + 'px');
+      }
+    }
+  }
+  if (!renderer) return;
+
+  // 夜间正文的不透明极光完全覆盖画布后停止提交 WebGL。等幕布和场景的
+  // 1.1s / .2s 过渡均完成，回滑或切换主题的第一个可见帧即恢复。
+  if (bgFx.scene && bgFx.p === 1 && !lightMode && !palettePending && themeProxy.t === 0) {
+    coveredSince ??= now;
+    if (now - coveredSince > 1200) { hiddenTime += dt; return; }
   } else {
-    motionFx.prevY = sc.current;
-    if (motionFx.applied !== 0) {
-      motionFx.applied = 0;
-      scrollContent.style.filter = '';
-    }
-  }
-  checkReveals();
-  updateBgTransition();
-  updateSectionFx();
-  updatePortfolioFx();
-  updateScrollUI(sc.max > 0 ? sc.current / sc.max : 0);
-
-  // 随滚动淡出天体：白昼让等高线背景独占正文，入夜则避免正文区切黑夜时行星穿透尚未完全淡入的幕布
-  if (bgFx.about) {
-    const bodySpan = Math.max(bgFx.end - bgFx.start, 1);
-    const fade = 1 - smooth01(clamp01((sc.current - bgFx.start) / bodySpan));
-    if (Math.abs(fade - celestialFade) > 0.0015) updateBodyCelestial(themeProxy.t, fade);
-    else celestialFade = fade;
+    coveredSince = null;
   }
 
-  // uniforms：只为当前可见的材质更新时间，隐藏对象跳过
+  if (renderedFade !== celestialFade) {
+    updateBodyCelestial(themeProxy.t, celestialFade);
+    renderedFade = celestialFade;
+  }
+
+  // 夜间背景等于清屏色；纯加法混合中贡献为零的粒子无需执行顶点噪声和光栅化。
+  dayBackdrop.visible = dayBackdrop.material.uniforms.uTheme.value !== 0;
+  planetPoints.visible = planetPoints.material.uniforms.uFade.value !== 0;
+  ringPoints.visible = ringPoints.material.uniforms.uFade.value !== 0;
+  groups.stars.visible = starMat.uniforms.uReveal.value !== 0;
+  // 仅剩白昼纸面时，最亮通道为 linear(#f2) + .02 < .91，低于 .92 的辉光阈值。
+  const paperOnly = themeProxy.t === 1 && !polyMesh.visible && !polyEdges.visible &&
+    !planetPoints.visible && !ringPoints.visible && !groups.stars.visible;
+  bloom.enabled = bloom.strength > 0 && !(paperOnly && bloom.threshold >= 0.92 - Number.EPSILON);
   if (starMat && groups.stars && groups.stars.visible) starMat.uniforms.uTime.value = elapsed;
   if ((planetPoints && planetPoints.visible) || (ringPoints && ringPoints.visible)) {
     for (const m of colorMats) m.uniforms.uTime.value = elapsed;
@@ -1401,13 +1524,14 @@ function tick(now) {
   if (dayBackdrop && dayBackdrop.visible) {
     const bu = dayBackdrop.material.uniforms;
     bu.uTime.value = elapsed;
-    bu.uAspect.value = innerWidth / innerHeight;
+    bu.uAspect.value = camera.aspect;
     bu.uPointer.value.set(dayPointer.x, dayPointer.y);
   }
 
   // 自转
-  groups.spin.rotation.y += dt * params.spin;
-  if (groups.stars && groups.stars.visible) groups.stars.rotation.y += dt * 0.005;
+  groups.spin.rotation.y += (dt + hiddenTime) * params.spin;
+  groups.stars.rotation.y += (dt + hiddenTime) * 0.005;
+  hiddenTime = 0;
   // 多面体（白天可见时）：拖拽旋转 + 高级阻尼惯性 + 缓和的环境自转
   if (polyMesh && polyMesh.visible) {
     if (!polyDrag.active) {
@@ -1425,12 +1549,24 @@ function tick(now) {
   }
 
   // 滚动驱动行星
-  const p = sc.current / sc.max;
   const st = planetState(p);
-  groups.drift.position.x += (st.x - groups.drift.position.x) * 0.06;
-  groups.drift.position.y += (st.y - groups.drift.position.y) * 0.06;
-  groups.drift.position.z += (st.z - groups.drift.position.z) * 0.06;
-  groups.drift.scale.x += (st.s - groups.drift.scale.x) * 0.06;
+  if (camera.aspect <= 1) {
+    // Fit the planet between the title and description in portrait view.
+    const distance = camera.position.z - st.z;
+    const halfHeight = distance / camera.projectionMatrix.elements[5];
+    const halfWidth = halfHeight * camera.aspect;
+    const contentGap = Math.max(.24, Math.min(.415, (sc.vh - 180) / 1750));
+    const radius = Math.min(halfWidth * .75, halfHeight * contentGap);
+    st.x *= .35 * halfWidth / KEYS[0].x;
+    st.y += -.19 * halfHeight - KEYS[0].y;
+    st.s *= radius / Math.hypot(1, radius / distance) / KEYS[0].s;
+  }
+  const drift = placeOrbit || reduce ? 1 : 1 - Math.exp(-dt * 3.71);
+  placeOrbit = false;
+  groups.drift.position.x += (st.x - groups.drift.position.x) * drift;
+  groups.drift.position.y += (st.y - groups.drift.position.y) * drift;
+  groups.drift.position.z += (st.z - groups.drift.position.z) * drift;
+  groups.drift.scale.x += (st.s - groups.drift.scale.x) * drift;
   groups.drift.scale.y = groups.drift.scale.z = groups.drift.scale.x;
 
   // 鼠标视差
@@ -1440,26 +1576,11 @@ function tick(now) {
   groups.universe.rotation.y += (pointer.x * 0.12 - groups.universe.rotation.y) * 0.04;
   groups.universe.rotation.x += (pointer.y * 0.08 - groups.universe.rotation.x) * 0.04;
 
-  // 极光背景鼠标视差：仅在背景可见且【非白底主题】时更新色团与视差
-  // 白底主题改用专属背景（#bgLight 占位），不渲染极光色团
-  if (bgFx.scene && bgFx.p > 0.001 && !lightMode) {
-    initAuroraBlobs();
-    tickAuroraBlobs();
-    if (!isMobile) {
-      const tx = pointer.x * 26;   // 最大 ±26px
-      const ty = pointer.y * 18;
-      auroraParallax.x += (tx - auroraParallax.x) * 0.05;
-      auroraParallax.y += (ty - auroraParallax.y) * 0.05;
-      bgFx.scene.style.setProperty('--mx', auroraParallax.x.toFixed(2) + 'px');
-      bgFx.scene.style.setProperty('--my', auroraParallax.y.toFixed(2) + 'px');
-    }
-  }
-
   // 鼠标↔行星 邻近交互：把行星中心投到屏幕，按鼠标接近程度淡入淡出
-  if (planetPoints && !isMobile && planetPoints.visible) {
+  if (useCursor && planetPoints.visible) {
     planetPoints.getWorldPosition(_planetWorld);
     _planetWorld.project(camera);                       // → NDC (-1~1)
-    const aspect = innerWidth / innerHeight;
+    const aspect = camera.aspect;
     const ndcY = -pointer.y;                            // pointer.y 向下为正，NDC 向上为正
     const dx = (pointer.x - _planetWorld.x) * aspect;
     const dy = ndcY - _planetWorld.y;
@@ -1478,16 +1599,7 @@ function tick(now) {
     }
   }
 
-  // 光标环跟随
-  if (!isMobile) {
-    cur.rx += (cur.mx - cur.rx) * 0.18;
-    cur.ry += (cur.my - cur.ry) * 0.18;
-    ring.style.transform = `translate(${cur.rx}px,${cur.ry}px) translate(-50%,-50%)`;
-    drawCursorTrail();
-  }
-
-  composer.render();
-  requestAnimationFrame(tick);
+  composer.render(dt);
 }
 
 /* =================================================================
@@ -1501,6 +1613,7 @@ let palettePending = false;
 let themeTween = null;
 
 function applyThemeFrame() {
+  if (!renderer) return;
   const t = themeProxy.t;
   const bgT = bgThemeAt(t);
   const c = themeColors.dark.clone().lerp(themeColors.light, bgT);
@@ -1516,6 +1629,7 @@ function applyThemeFrame() {
 
 function setTheme(toLight, instant = false, deferPaletteMs = 0) {
   lightMode = toLight;
+  updateChrome(toLight);
   palettePending = false;
   if (toLight) {
     document.body.classList.add('light');
@@ -1525,7 +1639,7 @@ function setTheme(toLight, instant = false, deferPaletteMs = 0) {
   } else {
     document.body.classList.remove('light');
   }
-  localStorage.setItem('mf-theme', toLight ? 'light' : 'dark');
+  saveSetting('mf-theme', toLight ? 'light' : 'dark');
   // 控制面板随主题切换内容（夜=粒子，昼=多面体）
   if (refreshControlPanel) refreshControlPanel();
 
@@ -1612,9 +1726,18 @@ function updateBodyCelestial(t, scrollFade = celestialFade) {
 let sweepBusy = false;
 function toggleThemeWithSweep() {
   const toLight = !lightMode;
-  // 用户偏好减少动效时，直接切换（入夜仍等背景真正变暗后再换 UI 配色）
-  if (reduce) { setTheme(toLight, false, toLight ? 0 : 1); return; }
-  if (sweepBusy) return;        // 动画进行中忽略重复点击
+  if (sweepBusy) return;
+  if (reduce) {
+    setTheme(toLight, true);
+    return;
+  }
+  if (!renderer || document.documentElement.dataset.edition !== 'orbit') {
+    if (!document.startViewTransition) { setTheme(toLight, true); return; }
+    sweepBusy = true;
+    const transition = document.startViewTransition(() => setTheme(toLight, true));
+    transition.finished.finally(() => { sweepBusy = false; });
+    return;
+  }
   const sweep = $('#themeSweep');
   if (!sweep) { setTheme(toLight); return; }
   sweepBusy = true;
@@ -1822,17 +1945,13 @@ const trail = {
   fadeFrames: 0         // 余迹清屏预算：无拖尾时避免每帧清空整张画布
 };
 function initCursorTrail() {
-  if (isMobile) return;
+  if (!useCursor) return;
   trail.canvas = $('#cursorTrail');
   if (!trail.canvas) return;
   trail.ctx = trail.canvas.getContext('2d');
-  const resize = () => {
-    trail.dpr = renderDpr;
-    trail.canvas.width = innerWidth * trail.dpr;
-    trail.canvas.height = innerHeight * trail.dpr;
-  };
-  resize();
-  addEventListener('resize', resize);
+  trail.dpr = renderDpr;
+  trail.canvas.width = innerWidth * trail.dpr;
+  trail.canvas.height = innerHeight * trail.dpr;
   trail.target.x = innerWidth / 2;
   trail.target.y = innerHeight / 2;
   rebuildTrailPoints();
@@ -1844,7 +1963,9 @@ function rebuildTrailPoints() {
 }
 function drawCursorTrail() {
   const { ctx, pts } = trail;
-  if (!ctx || !pts.length) return;
+  if (!ctx || !pts.length || !trail.has) return;
+  if (!trail.fadeFrames && trail.intensity < 0.01 &&
+      Math.abs(trail.target.x - trail.prevX) < 0.001 && Math.abs(trail.target.y - trail.prevY) < 0.001) return;
   const dpr = trail.dpr;
 
   // 第一个节点弹性追随鼠标，其余依次跟随前一个（链式惯性）
@@ -1874,6 +1995,7 @@ function drawCursorTrail() {
   }
 
   // 半透明清屏：旧帧逐步消散，形成柔和余迹
+  ctx.shadowBlur = 0;
   ctx.globalCompositeOperation = 'destination-out';
   ctx.fillStyle = `rgba(0,0,0,${0.12 + params.trailFade * 0.5})`;
   ctx.fillRect(0, 0, trail.canvas.width, trail.canvas.height);
@@ -2130,13 +2252,13 @@ function initLiveChat() {
    松手后以高级阻尼惯性继续滑行，速度由抛出时的角速度决定。
 ================================================================= */
 function initPolyDrag() {
-  if (isMobile) return;
+  if (!useCursor) return;
   const canvas = renderer?.domElement;
   if (!canvas) return;
 
   // 把客户端坐标换算到 NDC 并对多面体做命中检测
   const hitPoly = (clientX, clientY) => {
-    if (!polyMesh || !polyMesh.visible) return false;
+    if (document.documentElement.dataset.edition !== 'orbit' || !polyMesh || !polyMesh.visible) return false;
     polyDrag.ndc.set((clientX / innerWidth) * 2 - 1, -(clientY / innerHeight) * 2 + 1);
     polyDrag.raycaster.setFromCamera(polyDrag.ndc, camera);
     return polyDrag.raycaster.intersectObject(polyMesh, false).length > 0;
@@ -2255,6 +2377,7 @@ function initWorkModal() {
     descEl.textContent = item.desc;
     yearEl.textContent = item.year;
     artIdx.textContent = item.idx || pad(index + 1);
+    art.style.setProperty('--plate', printFor(index));
     art.style.setProperty('--g', item.gradient || 'linear-gradient(135deg,#8b8cff,#63e2ff)');
     countEl.textContent = `${pad(index + 1)} / ${pad(items.length)}`;
   };
@@ -2311,7 +2434,7 @@ function initWorkModal() {
 
 /* ---- 行悬停聚光：把指针位置写进 CSS 变量，给行内径向光斑定位 ---- */
 function initRowSpotlights() {
-  if (isMobile) return;
+  if (!useCursor) return;
   document.querySelectorAll('.work-row, .folio-row').forEach(row => {
     let raf = 0, cx = 0, cy = 0, inside = false;
     const apply = () => {
@@ -2336,7 +2459,7 @@ function initRowSpotlights() {
 
 /* ---- 悬浮预览卡：列表行跟随鼠标滑动、倾斜、交叉淡切 ---- */
 function initHoverPreviews() {
-  if (isMobile) return;
+  if (!useCursor) return;
   const setup = (list, preview, rowSelector, build) => {
     if (!list || !preview) return;
     const rows = [...list.querySelectorAll(rowSelector)];
@@ -2409,6 +2532,7 @@ function initHoverPreviews() {
     const d = row.dataset;
     const inner = document.createElement('div');
     inner.className = 'work-preview__inner';
+    inner.style.setProperty('--plate', row.style.getPropertyValue('--plate'));
     inner.style.setProperty('--g', d.grad || 'linear-gradient(135deg,#8b8cff,#63e2ff)');
     inner.innerHTML = `
       <div class="work-preview__visual">
@@ -2451,10 +2575,31 @@ function initHoverPreviews() {
   });
 }
 
+let dismissMenu;
 function initInteractions() {
+  // Let a touch steer the artwork without cancelling native pan or pinch.
+  if (nativeScroll && !reduce) {
+    const stage = $('#home');
+    const steer = event => {
+      if (!event.isPrimary || event.pointerType === 'mouse') return;
+      pointer.x = (event.clientX / innerWidth) * 2 - 1;
+      pointer.y = (event.clientY / innerHeight) * 2 - 1;
+    };
+    const release = event => {
+      if (event.pointerType !== 'mouse') pointer.x = pointer.y = 0;
+    };
+    for (const type of ['pointerdown','pointermove']) stage.addEventListener(type, steer, { passive: true });
+    for (const type of ['pointerup','pointercancel']) stage.addEventListener(type, release, { passive: true });
+  }
   // 自定义光标
-  if (!isMobile) {
+  if (useCursor) {
     addEventListener('mousemove', e => {
+      if (!trail.has) {
+        document.body.classList.add('pointer-active');
+        cur.rx = e.clientX;
+        cur.ry = e.clientY;
+        ring.style.transform = `translate(${cur.rx}px,${cur.ry}px) translate(-50%,-50%)`;
+      }
       cur.mx = e.clientX; cur.my = e.clientY;
       dot.style.transform = `translate(${e.clientX}px,${e.clientY}px) translate(-50%,-50%)`;
       pointer.x = (e.clientX / innerWidth) * 2 - 1;
@@ -2476,67 +2621,15 @@ function initInteractions() {
         ring.classList.remove('has-label');
       }
     });
-    document.addEventListener('mouseleave', () => ring.classList.remove('has-label'));
-  }
-
-  // Glass cards: ease the pointer light and keep a slow perimeter shimmer alive on hover.
-  if (!isMobile) {
-    document.querySelectorAll('.glass-card').forEach(card => {
-      const state = {
-        x: 50, y: 50, targetX: 50, targetY: 50,
-        glow: 0, targetGlow: 0,
-        shadow: 0, targetShadow: 0, shadowTimer: 0,
-        raf: 0
-      };
-      const clamp = value => Math.max(0, Math.min(100, value));
-      const animate = () => {
-        state.x += (state.targetX - state.x) * 0.13;
-        state.y += (state.targetY - state.y) * 0.13;
-        state.glow += (state.targetGlow - state.glow) * 0.12;
-        state.shadow += (state.targetShadow - state.shadow) * 0.045;
-        card.style.setProperty('--mx', `${state.x.toFixed(2)}%`);
-        card.style.setProperty('--my', `${state.y.toFixed(2)}%`);
-        card.style.setProperty('--glow', state.glow.toFixed(3));
-        card.style.setProperty('--shadow', state.shadow.toFixed(3));
-        const moving = Math.abs(state.targetX - state.x) > 0.04 ||
-          Math.abs(state.targetY - state.y) > 0.04 ||
-          Math.abs(state.targetGlow - state.glow) > 0.004 ||
-          Math.abs(state.targetShadow - state.shadow) > 0.003;
-        state.raf = moving ? requestAnimationFrame(animate) : 0;
-      };
-      const wake = () => {
-        if (!state.raf) state.raf = requestAnimationFrame(animate);
-      };
-      const updateTarget = event => {
-        const rect = card.getBoundingClientRect();
-        state.targetX = clamp(((event.clientX - rect.left) / rect.width) * 100);
-        state.targetY = clamp(((event.clientY - rect.top) / rect.height) * 100);
-        wake();
-      };
-      card.addEventListener('pointerenter', event => {
-        state.targetGlow = 1;
-        clearTimeout(state.shadowTimer);
-        state.shadowTimer = setTimeout(() => {
-          state.targetShadow = 1;
-          card.classList.add('is-shadow');
-          wake();
-        }, 260);
-        card.classList.add('is-hover');
-        updateTarget(event);
-      });
-      card.addEventListener('pointermove', updateTarget, { passive: true });
-      card.addEventListener('pointerleave', () => {
-        state.targetGlow = 0;
-        state.targetShadow = 0;
-        clearTimeout(state.shadowTimer);
-        card.classList.remove('is-hover', 'is-shadow');
-        wake();
-      });
+    document.addEventListener('mouseleave', () => {
+      ring.classList.remove('has-label', 'is-hover');
+      document.body.classList.remove('pointer-active');
+      trail.has = false;
     });
   }
 
   // 磁吸按钮
-  if (!isMobile) {
+  if (useCursor) {
     document.querySelectorAll('[data-magnetic]').forEach(el => {
       el.addEventListener('mousemove', e => {
         const r = el.getBoundingClientRect();
@@ -2553,15 +2646,49 @@ function initInteractions() {
 
   // 菜单开关：保持菜单层到收场动画结束，避免点击后直接闪退。
   const menu = $('#menu'), menuBtn = $('#menuBtn'), menuLabel = $('#menuLabel');
+  const menuMain = $('#menuMain'), stylePanel = $('#stylePanel');
+  const openStyles = $('#openStyles'), stylesBack = $('#stylesBack');
   let open = false;
-  let menuCloseTimer = 0;
+  let menuCloseTimer = 0, coverTimer = 0;
+  function setStylePanel(show, focus = true) {
+    if (show === !stylePanel.hidden) return;
+    if (!show) cancelEdition();
+    menuMain.hidden = show;
+    stylePanel.hidden = !show;
+    openStyles.setAttribute('aria-expanded', String(show));
+    menu.scrollTop = 0;
+    if (!focus) return;
+    (show ? stylesBack : openStyles).focus({preventScroll:true});
+    if (!reduce) (show ? stylePanel : menuMain).animate([
+      { opacity: 0, transform: 'translateX(' + (show ? 32 : -32) + 'px)' },
+      { opacity: 1, transform: 'none' }
+    ], {duration:400, easing:'cubic-bezier(.2,.75,.15,1)'});
+  }
+  openStyles.addEventListener('click', () => setStylePanel(true));
+  stylesBack.addEventListener('click', () => setStylePanel(false));
   const openMenu = () => {
     clearTimeout(menuCloseTimer);
+    clearTimeout(coverTimer);
+    setStylePanel(false, false);
+    const rings = $('.menu__orbit g');
+    if (!rings.childElementCount) {
+      rings.innerHTML = Array.from({length:80}, (_, i) => {
+        const phase = i * Math.PI / 40;
+        const radius = 121 + 23 * Math.sin(phase * 3);
+        return `<ellipse cx="75" rx="${radius}" ry="${47 + 26 * Math.cos(phase * 3)}" transform="rotate(${i * 4.5}) rotate(${38 + 23 * Math.sin(phase * 3)} 75 0)"/>`;
+      }).join('');
+    }
     open = true;
+    menu.inert = false;
+    menu.scrollTop = 0;
+    scrollContent.inert = true;
+    $('#sectionRail').inert = true;
+    coverTimer = setTimeout(() => document.documentElement.classList.add('menu-covered'), reduce ? 0 : 540);
     menu.classList.remove('is-closing');
     menu.classList.add('open');
     document.body.classList.add('menu-active');
     menu.setAttribute('aria-hidden', 'false');
+    menuBtn.focus({ preventScroll: true });
     menuBtn.setAttribute('aria-expanded', 'true');
     menuBtn.setAttribute('aria-label', 'Close menu');
     menuLabel.textContent = 'Close';
@@ -2569,6 +2696,13 @@ function initInteractions() {
   const closeMenu = (afterClose) => {
     if (!open) { afterClose?.(); return; }
     open = false;
+    cancelEdition();
+    clearTimeout(coverTimer);
+    document.documentElement.classList.remove('menu-covered');
+    if (menu.contains(document.activeElement)) menuBtn.focus({ preventScroll: true });
+    menu.inert = true;
+    scrollContent.inert = false;
+    $('#sectionRail').inert = false;
     menu.classList.add('is-closing');
     menuBtn.setAttribute('aria-expanded', 'false');
     menuBtn.setAttribute('aria-label', 'Open menu');
@@ -2578,13 +2712,25 @@ function initInteractions() {
       menu.classList.remove('open', 'is-closing');
       document.body.classList.remove('menu-active');
       menu.setAttribute('aria-hidden', 'true');
+      setStylePanel(false, false);
       afterClose?.();
-    }, reduce ? 40 : 1150);
+    }, reduce ? 0 : 540);
   };
+  dismissMenu = closeMenu;
   const toggleMenu = state => (state === true || (state === undefined && !open)) ? openMenu() : closeMenu();
   menuBtn.addEventListener('click', () => toggleMenu());
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && open) closeMenu();
+    if (event.key === 'Escape' && open) {
+      if (stylePanel.hidden) closeMenu();
+      else setStylePanel(false);
+    }
+    if (event.key !== 'Tab' || !open) return;
+    const last = [...menu.querySelectorAll('a,button')].filter(el => !el.closest('[hidden]')).at(-1);
+    if (event.shiftKey && document.activeElement === menuBtn) {
+      event.preventDefault(); last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault(); menuBtn.focus();
+    }
   });
 
   // 主题按钮
@@ -2608,8 +2754,10 @@ function initInteractions() {
   });
   $('#logo').addEventListener('click', e => {
     e.preventDefault();
+    closeMenu();
     navigateTo('#home', navMeta('#home', 'Home', '01'));
   });
+  $('#explore').addEventListener('click', () => navigateTo('#about', navMeta('#about')));
 
   // 作品 / 个人作品 行内聚光与悬浮预览卡
   initRowSpotlights();
@@ -2682,7 +2830,7 @@ function finishLoader() {
   updateLoaderBrand(100);
   const loader = $('#loader');
   gsap.to(loader, {
-    autoAlpha: 0, duration: reduce ? 0.15 : 0.8, ease: 'power3.inOut',
+    autoAlpha: 0, duration: reduce ? 0.08 : 0.42, ease: 'power3.inOut',
     onComplete() {
       loader.style.display = 'none';
       document.body.classList.remove('is-loading');
@@ -2703,7 +2851,7 @@ function runLoader() {
   const obj = { v: 0 };
   updateLoaderBrand(0);
   gsap.to(obj, {
-    v: 100, duration: reduce ? 0.1 : 1.8, ease: 'power2.inOut',
+    v: 100, duration: reduce ? 0.05 : 0.78, ease: 'power2.inOut',
     onUpdate() {
       const n = Math.round(obj.v);
       count.textContent = n;
@@ -2721,15 +2869,36 @@ function runLoader() {
 /* =================================================================
    8. Resize
 ================================================================= */
-function onResize() {
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-  renderer.setPixelRatio(renderDpr);
-  composer.setSize(innerWidth, innerHeight);
-  bloom.setSize(innerWidth, innerHeight);
-  mats.forEach(m => m.uniforms.uPixelRatio.value = renderDpr);
+function onResize(event) {
+  // 同帧 resize、地址栏变化及内容高度变化合并到下一次绘制之前。
+  if (!event) sc.refreshLayout = true;
+  sc.resizePending = true;
+}
+function resizeViewport() {
+  sc.resizePending = false;
+  const w = innerWidth, h = innerHeight;
+  if (!w || !h) return;
+  const changed = w !== sc.vw || h !== sc.vh;
+  if (!changed && !sc.refreshLayout && scrollContent.offsetHeight === sc.height) return;
+  sc.refreshLayout = false;
   setBodyHeight(); cacheReveals(); cacheBgTransition(); cacheRail(); cacheSectionFx(); cachePortfolioFx();
   updateScrollUI.lastPos = null;
+  if (!changed) return;
+  resizeEdition();
+  if (trail.canvas) {
+    trail.canvas.width = w * trail.dpr;
+    trail.canvas.height = h * trail.dpr;
+  }
+  if (!renderer || document.documentElement.dataset.edition !== 'orbit') return;
+  resizeOrbit(w, h);
+}
+function resizeOrbit(w, h) {
+  placeOrbit = true;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  // EffectComposer 已按 DPR 同步所有 pass 的尺寸，不能再用 CSS 尺寸覆盖 bloom。
+  composer.setSize(w, h);
 }
 
 // 把标题文字拆成单字 <span class="char">，用于逐字 hover 变色（保留 <br>）
@@ -2807,20 +2976,23 @@ function splitHeroTitleChars() {
 
 function initHeroTitleFx() {
   const title = $('#heroTitle');
-  if (!title || isMobile) return;
+  if (!title || !useCursor) return;
   const chars = [...title.querySelectorAll('.hchar')];
   if (!chars.length) return;
   let raf = 0, live = false, mx = 0, my = 0;
   const apply = () => {
     raf = 0;
-    const radius = Math.max(110, Math.min(innerWidth, innerHeight) * 0.2);
-    for (const ch of chars) {
+    const radius = Math.max(110, Math.min(sc.vw, sc.vh) * 0.2);
+    // 批量读取后再一次写入，避免逐个字符强制重算布局。
+    const bounds = live ? chars.map(ch => ch.getBoundingClientRect()) : null;
+    for (let i = 0; i < chars.length; i++) {
+      const ch = chars[i];
       if (!live) {
         ch.style.setProperty('--pull', '0');
         ch.style.setProperty('--tilt', '0');
         continue;
       }
-      const r = ch.getBoundingClientRect();
+      const r = bounds[i];
       const dx = mx - (r.left + r.width / 2);
       const dy = my - (r.top + r.height / 2);
       const raw = 1 - Math.hypot(dx, dy) / radius;
@@ -2844,10 +3016,44 @@ function initHeroTitleFx() {
   scrollContent = $('#scrollContent');
   await injectContent();
   runLoader();
-  initThree();
+  lightMode = readSetting('mf-theme') === 'light';
+  document.body.classList.toggle('light', lightMode);
+  await initEditions({
+    reduced: reduce,
+    startOrbit() {
+      if (renderer) {
+        resizeOrbit(innerWidth, innerHeight);
+        return;
+      }
+      if (document.documentElement.classList.contains('no-gl')) return;
+      try {
+        initThree();
+        initPolyDrag();
+      } catch (error) {
+        console.warn('Using the static orbit artwork', error);
+        renderer?.dispose();
+        renderer = null;
+        document.documentElement.classList.add('no-gl');
+      }
+    },
+    changed(interactive) {
+      if (renderer && document.documentElement.dataset.edition !== 'orbit') {
+        // Return large color, depth and bloom buffers to WebKit while the
+        // other editions are active. Geometry and uniforms can be reused.
+        renderer.setSize(1, 1, false);
+        composer.setSize(1, 1);
+      }
+      setTheme(lightMode, true);
+      if (!interactive) return;
+      jumpScroll(0);
+      onResize();
+      if (!reduce) $('#heroTitle').animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 760, delay: 100, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
+    },
+    close: () => dismissMenu?.()
+  });
   initInteractions();
   initControls();
-  initPolyDrag();
   initCursorTrail();
   initWorkModal();
   if (import.meta.env.MODE === 'pages') {
@@ -2860,7 +3066,6 @@ function initHeroTitleFx() {
   splitPortfolioTitle();
   splitHeroTitleChars();
   initHeroTitleFx();
-  setTheme(localStorage.getItem('mf-theme') === 'light', true);
 
   await Promise.race([
     document.fonts.ready,

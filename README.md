@@ -4,6 +4,20 @@
 
 GitHub Pages 从 `main` 分支根目录发布静态站。新版保留原项目的 MAGNETO 品牌、Aria Voss 文案、示例项目及外部图片和视频链接。实时聊天、在线人数、草稿预览和管理后台需要在本地启动 Node.js 服务。
 
+## 网页风格
+
+从 **Menu → Styles（网页风格）** 进入选择页。电脑上可悬停或用 Tab 预览，手机和平板竖屏可直接点选缩略图。选择后会回到首页并在当前浏览器中记住偏好。点击「返回」或按 Esc 回到主菜单，再按 Esc 关闭。
+
+| 风格 | 背景与排版 |
+| --- | --- |
+| [Orbit · 星轨](https://vision-yan.github.io/Master/?style=orbit) | 粒子行星与渐变大字，首次访问默认使用 |
+| [Helix · 光丝](https://vision-yan.github.io/Master/?style=helix) | 铜色光丝与深色展厅 |
+| [Index · 折页](https://vision-yan.github.io/Master/?style=index) | 钴蓝纸雕与网格排版 |
+| [Solstice · 赤日](https://vision-yan.github.io/Master/?style=cinema) | 逆光山海、漂浮余烬与电影式构图 |
+| [Sumi · 水墨](https://vision-yan.github.io/Master/?style=sumi) | 宣纸山水、飞鸟与印章 |
+
+带 `?style=` 的链接可直接预览指定风格。五种风格共享内容和明暗设置。预览图在打开选择页后加载，各风格的渲染模块和大图按需加载。触屏使用原生惯性滚动，离屏及被菜单遮挡的场景暂停绘制。
+
 ## 本地运行
 
 使用 Node.js 22.12 或更高版本。在仓库根目录打开 PowerShell，依次运行以下命令。

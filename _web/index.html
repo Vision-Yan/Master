@@ -32,6 +32,7 @@
 
   <!-- ===== WebGL background ===== -->
   <canvas class="webgl" id="webgl"></canvas>
+  <div id="editionArt" aria-hidden="true"></div>
   <div class="overlay-vignette"></div>
   <div class="overlay-grain"></div>
   <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -84,7 +85,7 @@
       <button class="tool tool--icon" id="fxBtn" data-magnetic aria-label="Particle controls" aria-expanded="false">
         <span class="fx-icon"><i></i><i></i><i></i></span>
       </button>
-      <button class="tool tool--menu" id="menuBtn" data-magnetic aria-label="Open menu">
+      <button class="tool tool--menu" id="menuBtn" data-magnetic aria-label="Open menu" aria-expanded="false" aria-controls="menu">
         <span class="tool__label" id="menuLabel">Menu</span>
         <span class="tool__dots"><i></i><i></i></span>
       </button>
@@ -127,21 +128,42 @@
   </aside>
 
   <!-- ===== Fullscreen Menu ===== -->
-  <div class="menu" id="menu" aria-hidden="true">
-    <div class="menu__bg">
-      <div class="menu__bg-core" aria-hidden="true">
-        <span class="menu__orb menu__orb--violet"></span>
-        <span class="menu__orb menu__orb--cyan"></span>
-        <span class="menu__orb menu__orb--rose"></span>
-        <span class="menu__orb menu__orb--lime"></span>
-        <span class="menu__ring menu__ring--outer"></span>
-        <span class="menu__ring menu__ring--inner"></span>
-        <span class="menu__beam menu__beam--one"></span>
-        <span class="menu__beam menu__beam--two"></span>
-      </div>
-    </div>
+  <div class="menu" id="menu" aria-hidden="true" inert>
+    <div class="menu__bg" aria-hidden="true"></div>
     <div class="menu__inner">
-      <nav class="menu__nav" id="menuNav"></nav>
+      <div class="menu__main" id="menuMain">
+        <nav class="menu__nav" id="menuNav" aria-label="Main">
+          <button type="button" id="openStyles" aria-controls="stylePanel" aria-expanded="false">
+            <span class="menu__nav-index" aria-hidden="true"></span>
+            <span>Styles</span>
+            <span lang="zh-CN">网页风格</span>
+            <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 16h27M17 4l12 12-12 12"/></svg>
+          </button>
+        </nav>
+        <svg class="menu__orbit" viewBox="-240 -240 480 480" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="orbitInk" x1="0" y1="0" x2="1" y2="1">
+              <stop stop-color="#f9eeff"/><stop offset=".38" stop-color="#8a77f5"/>
+              <stop offset=".64" stop-color="#6264d2"/><stop offset="1" stop-color="#b6eaff"/>
+            </linearGradient>
+          </defs>
+          <g stroke="url(#orbitInk)" stroke-width=".85"></g>
+        </svg>
+      </div>
+      <section class="styles" id="stylePanel" aria-labelledby="stylesHeading" hidden>
+        <div class="styles__intro">
+          <button type="button" id="stylesBack">
+            <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M30 16H3M15 4 3 16l12 12"/></svg>
+            Back to menu <span lang="zh-CN">返回</span>
+          </button>
+          <h2 id="stylesHeading">Website styles <span lang="zh-CN">网页风格</span></h2>
+          <div class="styles__preview" id="stylePreview" aria-hidden="true"></div>
+        </div>
+        <div class="styles__choices">
+          <div id="styleList" role="group" aria-labelledby="stylesHeading"></div>
+          <p role="status" id="styleStatus"></p>
+        </div>
+      </section>
       <div class="menu__footer">
         <span class="hero__status menu__status"><span class="dot"></span><span id="heroAvailability">Available for select projects — 2026</span></span>
         <div class="menu__socials" id="menuSocials"></div>
@@ -156,6 +178,7 @@
     <section class="section hero" id="home" data-bg-section>
       <div class="shell hero__shell">
         <div class="hero__stage">
+          <div class="signature reveal"><span class="signature__mark" aria-hidden="true"></span><span id="authorName"></span><i></i><span id="authorRole"></span></div>
           <span class="hero__ghost" aria-hidden="true">ORBIT</span>
           <h1 class="hero__title" id="heroTitle"></h1>
         </div>
@@ -165,10 +188,10 @@
             <p id="heroDescription">Aria Voss is an independent creative developer blending art direction, code & real-time graphics into memorable digital experiences for forward-thinking brands.</p>
           </div>
 
-          <div class="hero__scroll reveal" style="--delay:.66s">
+          <button type="button" class="hero__scroll reveal" id="explore" style="--delay:.42s">
             <span>Scroll to explore</span>
             <i></i>
-          </div>
+          </button>
         </div>
 
       </div>

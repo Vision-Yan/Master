@@ -1,0 +1,52 @@
+/* Keep the page in normal flow on touch devices. Safari owns momentum and bounce. */
+html.native-scroll .scroll-content {
+  position: relative;
+  will-change: auto;
+  overflow: clip;
+}
+
+html.system-cursor :is(.cursor, .cursor-ring, .cursor-trail) {
+  display: none;
+}
+
+html.system-cursor body { cursor: auto; }
+html.system-cursor :is(a, button, input[type="range"]) { cursor: pointer; }
+/* No pointer attraction on these devices. Avoid a separate identity transform
+   and brightness(1) saturate(1) blur(0) filter for every letter. */
+html.system-cursor .hero__title .hchar {
+  filter: none;
+  transform: none;
+}
+
+/* The gradient and the rail grow from the same edges without resizing their boxes. */
+.scroll-progress i {
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.rail__track i {
+  height: 100%;
+  transform: scaleY(0);
+  transform-origin: top;
+  transition-property: transform;
+}
+
+/* Scope per-frame variables to their animated layer. Only the small section
+   heading needs to pass a value to its underline pseudo-element. */
+@property --ep { syntax: "<number>"; inherits: false; initial-value: 1; }
+@property --xp { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --pfx { syntax: "<number>"; inherits: false; initial-value: 1; }
+.section__head::after { --ep: var(--heading-progress, 1); }
+
+/* Release permanent layer hints on the long page. Active transitions can
+   still be composited by the browser. */
+html.native-scroll :is(.reveal, .reveal-text > *, .portfolio__title .wm__in) {
+  will-change: auto;
+}
+
+:is(.hero.is-offscreen, .menu-covered .hero) :is(.hchar, .dot),
+:is(.hero.is-offscreen, .menu-covered .hero) .hero__scroll i::after,
+:is(.hero.is-offscreen, .menu-covered .hero) .hero__aside-row--time span::before,
+:is(.ticker.is-offscreen, .menu-covered .ticker) :is(.ticker__track, .ticker__group i) {
+  animation-play-state: paused;
+}

@@ -39,7 +39,28 @@ try {
     };
   });
   const assets = await readdir('dist-pages/assets');
-  const entry = assets.find(name => /^index-.*\.js$/.test(name));
+  const html = await readFile('dist-pages/index.html', 'utf8');
+  // Both the site entry and the Index edition are named index-[hash].js.
+  const entry = html.match(/<script[^>]+src="\.\/assets\/([^"]+\.js)"/)?.[1];
+  assert.ok(entry && assets.includes(entry), 'Pages HTML must reference the built app');
+  assert.match(html, /id="openStyles"[^>]*aria-controls="stylePanel"/);
+  assert.match(html, /id="stylePanel"[^>]*hidden/);
+  assert.match(html, /id="stylesBack"/);
+  assert.match(html, /id="styleList"/);
+  for (const id of ['orbit', 'helix', 'index', 'cinema', 'sumi']) {
+    for (const prefix of [id, id + '-wide']) {
+      assert(assets.some(file => file.startsWith(prefix + '-') && file.endsWith('.jpg')
+        && (prefix !== id || !file.startsWith(id + '-wide-'))), prefix + ' preview');
+    }
+    if (id === 'orbit') continue;
+    for (const ext of ['.js', '.css']) {
+      const file = assets.find(name => name !== entry && name.startsWith(id + '-') && name.endsWith(ext));
+      assert.ok(file, id + ext);
+    }
+  }
+  for (const id of ['cinema', 'sumi']) {
+    assert(assets.some(file => file.startsWith(id + '-') && file.endsWith('.png')), id + ' background');
+  }
   const bundle = await readFile(join('dist-pages/assets', entry), 'utf8');
   assert.doesNotMatch(bundle, /\/api\/site|\/ws\/chat/);
   console.log('Local website, admin login, saved content, chat and Pages bundle passed.');
